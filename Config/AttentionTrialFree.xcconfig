@@ -1,0 +1,14 @@
+#include "AttentionTrial.xcconfig"
+
+// Personal Team phone trial: retain HealthKit, App Groups and iOS extensions.
+// A paired Watch is not required. Keep Watch targets intact for normal builds.
+EXCLUDED_EXPLICIT_TARGET_DEPENDENCIES = $(inherited) "xDrip Watch App" "xDrip Watch Complication Extension"
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited) "xDrip Watch App.app"
+// NFC is not available for free provisioning. Override ONLY the app entitlements;
+// a global CODE_SIGN_ENTITLEMENTS override would also affect extension targets.
+XDRIP_ENTITLEMENTS_DEBUG = Config/AttentionTrialFree.entitlements
+XDRIP_ENTITLEMENTS_RELEASE = Config/AttentionTrialFree.entitlements
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) ATTENTION_TRIAL_FREE
+
+// The trial identity is unchanged so switching membership later need not create
+// another installation. No Apple account, provisioning or data settings here.

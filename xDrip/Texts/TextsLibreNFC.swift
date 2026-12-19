@@ -13,7 +13,11 @@ class TextsLibreNFC {
     }()
     
     static let deviceMustSupportNFC: String = {
+        #if ATTENTION_TRIAL_FREE
+        return "NFC sensor scanning is disabled in this free-account trial. Keep your sensor connected to Zukka and use the companion's verified follower setup."
+        #else
         return NSLocalizedString("deviceMustSupportNFC", tableName: filename, bundle: Bundle.main, value: "This iPhone does not support NFC", comment: "Device must support NFC")
+        #endif
     }()
     
     static let deviceMustSupportIOS14: String = {

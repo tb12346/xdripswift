@@ -10,6 +10,8 @@
 		A19A00370000000000000001 /* RepeatingAlarmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A19A00370000000000000002 /* RepeatingAlarmTests.swift */; };
 		7E7760013000000100000001 /* SensorExpiryReminderManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E7760013000000100000002 /* SensorExpiryReminderManager.swift */; };
 		7E7760013000000100000003 /* SensorExpiryReminderManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E7760013000000100000004 /* SensorExpiryReminderManagerTests.swift */; };
+		A77D00000000000000000001 /* AttentionNotificationDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77D00000000000000000002 /* AttentionNotificationDelivery.swift */; };
+		A77D00000000000000000003 /* AttentionNotificationDeliveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77D00000000000000000004 /* AttentionNotificationDeliveryTests.swift */; };
 		07ECB18D91AE096E637D1393 /* AlertsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 763EFF5D128BB4E856D0EB5A /* AlertsSettingsView.swift */; };
 		0A0C4A524F9EC9425BDBA231 /* Libre3BleFramingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 197D49EDB06F0DFE03707591 /* Libre3BleFramingTests.swift */; };
 		0A51F9C534B04BD682E1EF4D /* xDrip Tests/TherapyMetricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50E2401E5ED94424A2FEC5E8 /* xDrip Tests/TherapyMetricsTests.swift */; };
@@ -425,6 +427,16 @@
 		B1E511022026091100000001 /* BluetoothSignalStrengthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E511012026091100000001 /* BluetoothSignalStrengthTests.swift */; };
 		B1E511042026091100000001 /* BluetoothSignalStrengthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E511032026091100000001 /* BluetoothSignalStrengthView.swift */; };
 		B3DBAE6F4DF8465BBF554DE4 /* TherapyMetricsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F219EC5BAAF4D5E924415FA /* TherapyMetricsManager.swift */; };
+		A77A1002A77A1002A77A1002 /* AttentionContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77A1001A77A1001A77A1001 /* AttentionContext.swift */; };
+		A77A1102A77A1102A77A1102 /* AttentionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77A1101A77A1101A77A1101 /* AttentionEngine.swift */; };
+		A77A1104A77A1104A77A1104 /* AttentionEngineObservationAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77A1103A77A1103A77A1103 /* AttentionEngineObservationAdapter.swift */; };
+		A77A1106A77A1106A77A1106 /* AttentionEngineScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77A1105A77A1105A77A1105 /* AttentionEngineScenarios.swift */; };
+		A77A1108A77A1108A77A1108 /* AttentionEngineDebugView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77A1107A77A1107A77A1107 /* AttentionEngineDebugView.swift */; };
+		A77A1110A77A1110A77A1110 /* AttentionHistoricalReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77A1109A77A1109A77A1109 /* AttentionHistoricalReplay.swift */; };
+		A77A1112A77A1112A77A1112 /* AttentionReadOnlyNightscout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77A1111A77A1111A77A1111 /* AttentionReadOnlyNightscout.swift */; };
+		A77B00000000000000000001 /* AttentionReplayCore in Frameworks */ = {isa = PBXBuildFile; productRef = A77B00000000000000000002 /* AttentionReplayCore */; };
+		A77B00000000000000000008 /* xDrip/SwiftUIViews/Treatments/AttentionShadowRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77B00000000000000000009 /* xDrip/SwiftUIViews/Treatments/AttentionShadowRuntime.swift */; };
+		A77B00000000000000000010 /* xDrip Tests/AttentionShadowRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77B00000000000000000011 /* xDrip Tests/AttentionShadowRuntimeTests.swift */; };
 		BA0000010000000000000001 /* BackupModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA0000010000000000000011 /* BackupModels.swift */; };
 		BA0000010000000000000002 /* BackupCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA0000010000000000000012 /* BackupCrypto.swift */; };
 		BA0000010000000000000003 /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA0000010000000000000013 /* BackupService.swift */; };
@@ -1014,6 +1026,8 @@
 		05272484BD024BDAAA341C1C /* xDrip/SwiftUIViews/Settings/TherapyMetricsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = xDrip/SwiftUIViews/Settings/TherapyMetricsSettingsView.swift; sourceTree = SOURCE_ROOT; };
 		05272484BD024BDAAA341C1C /* TherapyMetricsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TherapyMetricsSettingsView.swift; sourceTree = "<group>"; };
 		0FF0721330F7432C937F01C6 /* DirectWatchSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectWatchSetupView.swift; sourceTree = "<group>"; };
+		A77D00000000000000000002 /* AttentionNotificationDelivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = xDrip/SwiftUIViews/Treatments/AttentionNotificationDelivery.swift; sourceTree = SOURCE_ROOT; };
+		A77D00000000000000000004 /* AttentionNotificationDeliveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "xDrip Tests/AttentionNotificationDeliveryTests.swift"; sourceTree = SOURCE_ROOT; };
 		102D337E1C2160C7B03D5184 /* AlertTypesSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlertTypesSettingsView.swift; sourceTree = "<group>"; };
 		197D49EDB06F0DFE03707591 /* Libre3BleFramingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Libre3BleFramingTests.swift; path = Libre3BleFramingTests.swift; sourceTree = "<group>"; };
 		198D44C4260A3A3300A2B4A2 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/Alerts.strings; sourceTree = "<group>"; };
@@ -1438,6 +1452,15 @@
 		A9475ACF6F7D798F550BDF96 /* Libre3PhoneCert.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Libre3PhoneCert.swift; path = Libre3PhoneCert.swift; sourceTree = "<group>"; };
 		AB1900023014000200000001 /* LiveActivityWarmupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityWarmupTests.swift; sourceTree = "<group>"; };
 		A77400023018000100000001 /* MissedReadingSnoozeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissedReadingSnoozeTests.swift; sourceTree = "<group>"; };
+		A77A1001A77A1001A77A1001 /* AttentionContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionContext.swift; sourceTree = "<group>"; };
+		A77A1101A77A1101A77A1101 /* AttentionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionEngine.swift; sourceTree = "<group>"; };
+		A77A1103A77A1103A77A1103 /* AttentionEngineObservationAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionEngineObservationAdapter.swift; sourceTree = "<group>"; };
+		A77A1105A77A1105A77A1105 /* AttentionEngineScenarios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionEngineScenarios.swift; sourceTree = "<group>"; };
+		A77A1107A77A1107A77A1107 /* AttentionEngineDebugView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionEngineDebugView.swift; sourceTree = "<group>"; };
+		A77A1109A77A1109A77A1109 /* AttentionHistoricalReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionHistoricalReplay.swift; sourceTree = "<group>"; };
+		A77A1111A77A1111A77A1111 /* AttentionReadOnlyNightscout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionReadOnlyNightscout.swift; sourceTree = "<group>"; };
+		A77B00000000000000000009 /* xDrip/SwiftUIViews/Treatments/AttentionShadowRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = xDrip/SwiftUIViews/Treatments/AttentionShadowRuntime.swift; sourceTree = SOURCE_ROOT; };
+		A77B00000000000000000011 /* xDrip Tests/AttentionShadowRuntimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "xDrip Tests/AttentionShadowRuntimeTests.swift"; sourceTree = SOURCE_ROOT; };
 		ABA4DE8668C9A16DFF21A411 /* CareLinkTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CareLinkTests.swift; sourceTree = "<group>"; };
 		AC2A2C9102E6CAD34C48303E /* Libre3TestHelpers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Libre3TestHelpers.swift; path = Libre3TestHelpers.swift; sourceTree = "<group>"; };
 		AE7570012026092700000002 /* SheetCloseButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetCloseButton.swift; sourceTree = "<group>"; };
@@ -2286,6 +2309,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A77B00000000000000000001 /* AttentionReplayCore in Frameworks */,
 				F81F3C4225D1D91300520946 /* CoreNFC.framework in Frameworks */,
 				F821CF9722AE589E005C1E43 /* HealthKit.framework in Frameworks */,
 				47DE41AA2B860DF00041DA19 /* WatchConnectivity.framework in Frameworks */,
@@ -2699,6 +2723,13 @@
 			isa = PBXGroup;
 			children = (
 				4C1000042F64000100000001 /* TreatmentEditorView.swift */,
+				A77A1001A77A1001A77A1001 /* AttentionContext.swift */,
+				A77A1101A77A1101A77A1101 /* AttentionEngine.swift */,
+				A77A1107A77A1107A77A1107 /* AttentionEngineDebugView.swift */,
+				A77A1109A77A1109A77A1109 /* AttentionHistoricalReplay.swift */,
+				A77A1111A77A1111A77A1111 /* AttentionReadOnlyNightscout.swift */,
+				A77A1103A77A1103A77A1103 /* AttentionEngineObservationAdapter.swift */,
+				A77A1105A77A1105A77A1105 /* AttentionEngineScenarios.swift */,
 				4C1000092F64000100000001 /* TreatmentEditorViewModel.swift */,
 				4C1000022F64000100000001 /* TreatmentsView.swift */,
 				4C1000072F64000100000001 /* TreatmentsViewModel.swift */,
@@ -3217,6 +3248,12 @@
 		F85DC29B21CFCEB800B9F74A /* Recovered References */ = {
 			isa = PBXGroup;
 			children = (
+				A77B00000000000000000009 /* xDrip/SwiftUIViews/Treatments/AttentionShadowRuntime.swift */,
+				A77D00000000000000000002 /* AttentionNotificationDelivery.swift */,
+				A77D00000000000000000004 /* AttentionNotificationDeliveryTests.swift */,
+				A77B00000000000000000005 /* xDrip/Constants/TherapyMetrics.swift */,
+				A77B00000000000000000007 /* xDrip/Managers/Therapy/TherapyMetricsManager.swift */,
+				A77B00000000000000000011 /* xDrip Tests/AttentionShadowRuntimeTests.swift */,
 			);
 			name = "Recovered References";
 			sourceTree = "<group>";
@@ -4298,6 +4335,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = F8AC426E21ADEBD70078C348 /* Build configuration list for PBXNativeTarget "xdrip" */;
 			buildPhases = (
+				A77B00000000000000000020 /* Verify frozen Attention engine */,
 				F8AC425621ADEBD60078C348 /* Sources */,
 				F8AC425721ADEBD60078C348 /* Frameworks */,
 				F8AC425821ADEBD60078C348 /* Resources */,
@@ -4313,6 +4351,9 @@
 				47CD641F2BE9506C002BDA68 /* PBXTargetDependency */,
 			);
 			name = xdrip;
+			packageProductDependencies = (
+				A77B00000000000000000002 /* AttentionReplayCore */,
+			);
 			productName = xdrip;
 			productReference = F8AC425A21ADEBD60078C348 /* xdrip.app */;
 			productType = "com.apple.product-type.application";
@@ -4385,6 +4426,9 @@
 				el,
 			);
 			mainGroup = F8AC425121ADEBD60078C348;
+			packageReferences = (
+				A77B00000000000000000003 /* XCLocalSwiftPackageReference "Packages/AttentionReplay" */,
+			);
 			productRefGroup = F8AC425B21ADEBD60078C348 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -4609,6 +4653,35 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		A77B00000000000000000020 /* Verify frozen Attention engine */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Tools/AttentionTrial/verify-frozen-engine.sh",
+				"$(SRCROOT)/Packages/AttentionReplay/FrozenSources.sha256",
+				"$(SRCROOT)/Packages/AttentionReplay/Package.swift",
+				"$(SRCROOT)/Packages/AttentionReplay/Sources/",
+				"$(SRCROOT)/Packages/AttentionReplay/Sources/AttentionReplayCLI/",
+				"$(SRCROOT)/Packages/AttentionReplay/Sources/AttentionReplayCore/",
+				"$(SRCROOT)/Packages/AttentionReplay/Sources/AttentionReplayCLI/main.swift",
+				"$(SRCROOT)/Packages/AttentionReplay/Sources/AttentionReplayCore/Engine.swift",
+				"$(SRCROOT)/Packages/AttentionReplay/Sources/AttentionReplayCore/Model.swift",
+				"$(SRCROOT)/Packages/AttentionReplay/Sources/AttentionReplayCore/Replay.swift",
+				"$(SRCROOT)/Packages/AttentionReplay/Sources/AttentionReplayCore/Scenarios.swift",
+			);
+			name = "Verify frozen Attention engine";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/Tools/AttentionTrial/verify-frozen-engine.sh\"";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		4716A4E92B406C3D00419052 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -4804,6 +4877,8 @@
 				5A0100043015000100000001 /* GlucoseRangeDistributionTests.swift in Sources */,
 				5A0921023015000100000001 /* GMIStatisticsTests.swift in Sources */,
 				4F3100053007000100000001 /* BatteryHistoryTests.swift in Sources */,
+				A77B00000000000000000010 /* xDrip Tests/AttentionShadowRuntimeTests.swift in Sources */,
+				A77D00000000000000000003 /* AttentionNotificationDeliveryTests.swift in Sources */,
 				4D7D00023016000200000001 /* BluetoothPeripheralDisplayStatusTests.swift in Sources */,
 				B1E511022026091100000001 /* BluetoothSignalStrengthTests.swift in Sources */,
 				4D800004301F000100000001 /* Libre2FrameAssemblerTests.swift in Sources */,
@@ -4851,6 +4926,8 @@
 				52802DB9CFDCDC0AA4BE8BE4 /* DexcomWatchProtocol.swift in Sources */,
 				AB5E04E6F6CEDAE08F65B316 /* DirectWatchCompatibility.swift in Sources */,
 				5A0100023015000100000001 /* GlucoseRangeDistribution.swift in Sources */,
+				A77B00000000000000000008 /* xDrip/SwiftUIViews/Treatments/AttentionShadowRuntime.swift in Sources */,
+				A77D00000000000000000001 /* AttentionNotificationDelivery.swift in Sources */,
 				4D7A00023014000100000001 /* TroubleshootingLog.swift in Sources */,
 				4D7A00043014000100000001 /* TroubleshootingLogView.swift in Sources */,
 				A50000010000000000000001 /* OnlineHelp.swift in Sources */,
@@ -5137,6 +5214,13 @@
 				4C20000C2F65000100000001 /* TransmitterReadSuccessView.swift in Sources */,
 				4C1000082F64000100000001 /* TreatmentEditorViewModel.swift in Sources */,
 				4C1000032F64000100000001 /* TreatmentEditorView.swift in Sources */,
+				A77A1002A77A1002A77A1002 /* AttentionContext.swift in Sources */,
+				A77A1102A77A1102A77A1102 /* AttentionEngine.swift in Sources */,
+				A77A1104A77A1104A77A1104 /* AttentionEngineObservationAdapter.swift in Sources */,
+				A77A1106A77A1106A77A1106 /* AttentionEngineScenarios.swift in Sources */,
+				A77A1108A77A1108A77A1108 /* AttentionEngineDebugView.swift in Sources */,
+				A77A1110A77A1110A77A1110 /* AttentionHistoricalReplay.swift in Sources */,
+				A77A1112A77A1112A77A1112 /* AttentionReadOnlyNightscout.swift in Sources */,
 				4C1000062F64000100000001 /* TreatmentsViewModel.swift in Sources */,
 				4C1000012F64000100000001 /* TreatmentsView.swift in Sources */,
 				4B0C00022F3B000100000001 /* SensorManagementView.swift in Sources */,
@@ -6402,7 +6486,6 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				OBJROOT = "";
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SHARED_PRECOMPS_DIR = "";
@@ -6410,7 +6493,6 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_COMPILATION_MODE = singlefile;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SYMROOT = "";
 			};
 			name = Debug;
 		};
@@ -6465,13 +6547,11 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				OBJROOT = "";
 				SDKROOT = iphoneos;
 				SHARED_PRECOMPS_DIR = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SYMROOT = "";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -6600,6 +6680,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A77B00000000000000000003 /* XCLocalSwiftPackageReference "Packages/AttentionReplay" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "Packages/AttentionReplay";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A77B00000000000000000002 /* AttentionReplayCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AttentionReplayCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCVersionGroup section */
 		F85FF3C2252D0C32004E6FF1 /* xdrip.xcdatamodeld */ = {

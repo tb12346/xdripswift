@@ -1172,4 +1172,7 @@ struct RootHomeActions {
     var hideFollowerUrl: () -> Void = {}
     var showAIDStatus: () -> Void = {}
     var showBluetooth: () -> Void = {}
+    /// Opens the established manual-treatment writer. This is navigation only;
+    /// it never records a treatment by itself.
+    var showQuickTreatment: () -> Void = {}
 }

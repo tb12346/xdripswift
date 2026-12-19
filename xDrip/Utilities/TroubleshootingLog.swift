@@ -610,6 +610,7 @@ enum TroubleshootingGlucoseManagementActivity: Codable, Equatable {
 /// personally authored content in a report intended for public support conversations.
 enum TroubleshootingTreatmentKind: String, Codable {
     case insulin
+    case longActingInsulin
     case carbohydrates
     case exercise
     case bgCheck
@@ -624,6 +625,7 @@ enum TroubleshootingTreatmentKind: String, Codable {
     init(_ treatmentType: TreatmentType) {
         switch treatmentType {
         case .Insulin: self = .insulin
+        case .LongActingInsulin: self = .longActingInsulin
         case .Carbs: self = .carbohydrates
         case .Exercise: self = .exercise
         case .BgCheck: self = .bgCheck
@@ -640,6 +642,7 @@ enum TroubleshootingTreatmentKind: String, Codable {
     var name: String {
         switch self {
         case .insulin: return "Insulin"
+        case .longActingInsulin: return "Long-acting insulin"
         case .carbohydrates: return "Carbohydrate"
         case .exercise: return "Exercise"
         case .bgCheck: return "BG check"

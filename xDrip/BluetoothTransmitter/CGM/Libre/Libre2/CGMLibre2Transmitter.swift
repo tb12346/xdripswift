@@ -100,7 +100,7 @@ class CGMLibre2Transmitter: BluetoothTransmitter, CGMTransmitter {
         // Bluetooth streaming and refreshes the unlock state before BLE reconnects.
         
         // create libreNFC instance and start session
-        if NFCTagReaderSession.readingAvailable {
+        if LibreNFC.isReadingAvailable {
             // startScanning is getting called several times, but we must restrict launch of nfc scan to one single time, therefore check if libreNFC == nil
             if libreNFC == nil {
                 // One explicit Libre Connect/Add request creates one NFC session. Log that user-level

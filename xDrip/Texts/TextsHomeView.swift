@@ -725,7 +725,11 @@ enum Texts_HomeView {
     }()
     
     static let transmitterInfo:String = {
+        #if ATTENTION_TRIAL
+        return NSLocalizedString("attentionTrialCompanionSetup", tableName: filename, bundle: Bundle.main, value: "Keep Zukka running with its current sensor connection and safety alerts. Do not pair a second sensor in this trial app.\n\nSet up and verify a follower connection before using live readings. Review this app's existing alert settings to avoid duplicate alarms. Experimental Attention notifications are off.\n\nVerify treatment sync before switching your logging to this app.", comment: "First-launch instructions for the explicitly selected Attention companion build")
+        #else
         return NSLocalizedString("transmitterinfo", tableName: filename, bundle: Bundle.main, value: "First go to the Bluetooth screen where you can add and scan for your transmitter.\r\n\nThen come back to the Home screen and start your sensor.", comment: "for home view, Info how to start : set transmitter and id, then go back to home screen, start scanning")
+        #endif
     }()
     
     static let startSensorBeforeCalibration:String = {

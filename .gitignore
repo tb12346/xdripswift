@@ -122,3 +122,9 @@ xdripswift.wiki/
 commit.txt
 
 *.bak
+
+# Attention research/build outputs: never commit private data or credentials.
+.build/
+__pycache__/
+PrivateHealthData/
+*.xcresult/

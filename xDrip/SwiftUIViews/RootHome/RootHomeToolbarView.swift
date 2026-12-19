@@ -40,6 +40,7 @@ struct RootHomeToolbarView: View {
             postProcessingToolbarButton()
             toolbarButton(systemImage: "slider.horizontal.3", label: Texts_HomeView.showHideItemsTitle, action: actions.showHideItems)
             screenLockToolbarButton()
+            toolbarButton(systemImage: "plus", label: "New treatment", action: actions.showQuickTreatment)
         }
         .padding(.horizontal, Layout.horizontalPadding)
         .padding(.vertical, Layout.verticalPadding)

@@ -16,6 +16,8 @@ struct TreatmentsView: View {
 
     @StateObject private var viewModel: TreatmentsViewModel
     @State private var treatmentEditorState: TreatmentEditorState?
+    @State private var contextEventToEdit: AttentionContextEvent?
+    @State private var showingAttentionEngineDebug = false
 
     // MARK: - initialization
 
@@ -33,7 +35,11 @@ struct TreatmentsView: View {
             },
             onSelectTreatment: { treatment in
                 treatmentEditorState = .edit(treatment)
-            }
+            },
+            onSelectContextEvent: { event in
+                contextEventToEdit = event
+            },
+            onShowAttentionEngineDebug: { showingAttentionEngineDebug = true }
         )
         .sheet(item: $treatmentEditorState) { editorState in
             TreatmentEditorContainerView(
@@ -48,6 +54,17 @@ struct TreatmentsView: View {
                 }
             )
         }
+        .sheet(item: $contextEventToEdit) { event in
+            AttentionContextEditorView(event: event) {
+                contextEventToEdit = nil
+            }
+        }
+        .sheet(isPresented: $showingAttentionEngineDebug) {
+            AttentionEngineDebugView(coreDataManager: viewModel.coreDataManager)
+        }
+        .onAppear {
+            AttentionEngineShadowRecorder.shared.start(coreDataManager: viewModel.coreDataManager)
+        }
     }
 }
 
@@ -59,11 +76,14 @@ struct TreatmentsListView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var showScrollToTopButton = false
+    @State private var contextEvents: [AttentionContextEvent] = []
     private let topScrollAnchorID = "treatmentsTop"
     private let scrollToTopButtonThresholdIndex = 4
 
     let onAddTreatment: () -> Void
     let onSelectTreatment: (TreatmentSnapshot) -> Void
+    let onSelectContextEvent: (AttentionContextEvent) -> Void
+    let onShowAttentionEngineDebug: () -> Void
 
     // MARK: - SwiftUI views
 
@@ -113,6 +133,8 @@ struct TreatmentsListView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     OnlineHelpButton(topic: .treatments)
+                    Button(action: onShowAttentionEngineDebug) { Image(systemName: "waveform.path.ecg") }
+                        .accessibilityLabel("Attention Engine debug")
 
                     Button(action: onAddTreatment) {
                         Image(systemName: "plus")
@@ -122,6 +144,7 @@ struct TreatmentsListView: View {
             }
             .onAppear {
                 viewModel.initializeViewIfNeeded()
+                reloadContextEvents()
             }
             .onChange(of: scenePhase) { phase in
                 if phase == .active {
@@ -138,6 +161,9 @@ struct TreatmentsListView: View {
                 NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)
             ) { _ in
                 viewModel.handleUserDefaultsDidChange()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .attentionContextDidChange)) { _ in
+                reloadContextEvents()
             }
         }
     }
@@ -214,11 +240,25 @@ struct TreatmentsListView: View {
                         }
                 }
                 .listRowBackground(Color(.secondarySystemGroupedBackground))
-            } else {
+            } else if contextEventsForSelectedDate.isEmpty {
                 Text(Texts_TreatmentsView.noTreatmentsToShow)
                     .foregroundStyle(Color(.colorSecondary))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+            }
+
+            if !contextEventsForSelectedDate.isEmpty {
+                Section("Food & exercise") {
+                    ForEach(contextEventsForSelectedDate) { event in
+                        Button {
+                            onSelectContextEvent(event)
+                        } label: {
+                            AttentionContextRow(event: event)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .listRowBackground(Color(.secondarySystemGroupedBackground))
+                }
             }
         }
         .listStyle(.plain)
@@ -239,6 +279,19 @@ struct TreatmentsListView: View {
         } else {
             TreatmentRowView(treatment: treatment)
         }
+    }
+
+    private var contextEventsForSelectedDate: [AttentionContextEvent] {
+        contextEvents
+            .filter { event in
+                event.undoneAt == nil && Calendar.current.isDate(event.occurredAt, inSameDayAs: viewModel.selectedDate)
+            }
+            .sorted { $0.occurredAt > $1.occurredAt }
+    }
+
+    private func reloadContextEvents() {
+        // A malformed local store remains unknown rather than being shown as an empty history.
+        contextEvents = AttentionContextStore.shared.events() ?? []
     }
 }
 
@@ -509,5 +562,149 @@ private struct TreatmentFilterChip: View {
         }
 
         return Color(.colorSecondary)
+    }
+}
+
+// MARK: - Local attention context
+
+/// A local context entry shown alongside treatments without implying that it is a carbohydrate
+/// count, duration treatment, or insulin recommendation.
+private struct AttentionContextRow: View {
+    let event: AttentionContextEvent
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: event.kind == .ate ? "fork.knife" : "figure.run")
+                .foregroundStyle(.orange)
+                .frame(width: 22)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(event.kind == .ate ? "Food" : "Exercise")
+                    .foregroundStyle(Color(.colorPrimary))
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.colorSecondary))
+            }
+
+            Spacer()
+
+            Text(event.occurredAt.formatted(date: .omitted, time: .shortened))
+                .foregroundStyle(Color(.colorSecondary))
+
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color(.colorSecondary))
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var detail: String {
+        switch event.kind {
+        case .ate:
+            return "Estimate: \(event.mealSize?.shortTitle ?? "?")"
+        case .exercise:
+            let type = event.exerciseType?.title ?? "Type not set"
+            guard let endedAt = event.endedAt else { return "\(type) · Active" }
+            let minutes = max(0, Int(endedAt.timeIntervalSince(event.occurredAt) / 60))
+            return "\(type) · \(minutes) min"
+        }
+    }
+}
+
+/// Edits a local food or exercise fact. Insulin remains in the standard treatment editor.
+private struct AttentionContextEditorView: View {
+    let event: AttentionContextEvent
+    let onClose: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var occurredAt: Date
+    @State private var mealSize: AttentionContextEvent.MealSize?
+    @State private var exerciseType: AttentionContextEvent.ExerciseType?
+    @State private var endedAt: Date?
+
+    init(event: AttentionContextEvent, onClose: @escaping () -> Void) {
+        self.event = event
+        self.onClose = onClose
+        _occurredAt = State(initialValue: event.occurredAt)
+        _mealSize = State(initialValue: event.mealSize)
+        _exerciseType = State(initialValue: event.exerciseType)
+        _endedAt = State(initialValue: event.endedAt)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                switch event.kind {
+                case .ate:
+                    Section {
+                        Picker("Estimate carb amount", selection: $mealSize) {
+                            Text("?").tag(nil as AttentionContextEvent.MealSize?)
+                            ForEach(AttentionContextEvent.MealSize.allCases) { size in
+                                Text(size.shortTitle).tag(Optional(size))
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        DatePicker("When", selection: $occurredAt, displayedComponents: [.date, .hourAndMinute])
+                    } header: {
+                        Text("Food")
+                    } footer: {
+                        Text("This is local food context, not a numerical carbohydrate entry.")
+                    }
+
+                case .exercise:
+                    Section("Exercise") {
+                        Picker("Type", selection: $exerciseType) {
+                            Text("Not set").tag(nil as AttentionContextEvent.ExerciseType?)
+                            ForEach(AttentionContextEvent.ExerciseType.allCases) { type in
+                                Text(type.title).tag(Optional(type))
+                            }
+                        }
+
+                        DatePicker("Started", selection: $occurredAt, displayedComponents: [.date, .hourAndMinute])
+
+                        if let endedAtBinding = Binding($endedAt) {
+                            DatePicker("Ended", selection: endedAtBinding, in: occurredAt..., displayedComponents: [.date, .hourAndMinute])
+                        } else {
+                            Button("End now") {
+                                endedAt = Date()
+                            }
+                            .foregroundStyle(.orange)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(event.kind == .ate ? "Food" : "Exercise")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(Texts_Common.Cancel, action: close)
+                        .foregroundStyle(ConstantsAppColors.toolbarNeutralAction)
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(Texts_TreatmentsView.saveTreatment, action: save)
+                        .tint(ConstantsAppColors.toolbarAction)
+                }
+            }
+        }
+        .colorScheme(.dark)
+    }
+
+    private func save() {
+        var updated = event
+        updated.occurredAt = occurredAt
+        updated.mealSize = mealSize
+        updated.exerciseType = exerciseType
+        if let endedAt {
+            updated.endedAt = max(endedAt, occurredAt)
+        }
+
+        guard AttentionContextService.shared.updateEvent(updated) else { return }
+        close()
+    }
+
+    private func close() {
+        dismiss()
+        onClose()
     }
 }
