@@ -1,0 +1,51 @@
+{
+  "candidate": {
+    "automaticReassessment": true,
+    "baselineSnooze": 3600,
+    "contextPatience": 2700,
+    "deteriorationDelta": 40,
+    "deteriorationPersistence": 300,
+    "high": 180,
+    "improvementDuration": 600,
+    "improvementRate": -0.5,
+    "lowRecoveryPatience": 1800,
+    "lowRecoveryReference": 70,
+    "maxGap": 720,
+    "maximumQuiet": 5400,
+    "minimumRealert": 600,
+    "minimumTrendSpan": 600,
+    "name": "C-bounded-reassessment",
+    "persistence": 900,
+    "reopenWindow": 1800,
+    "resolutionBelow": 170,
+    "resolutionDuration": 1200,
+    "risePerMinute": 1,
+    "risingFloor": 140,
+    "trendWindow": 900
+  },
+  "control": "A-shorter-wait",
+  "frozenAtUTC": "2026-10-05T07:38:53.852229+00:00",
+  "gates": [
+    "No newly unmatched sustained higher-band reference window versus A.",
+    "No higher-band first-related-prompt delay beyond the frozen improvement-confirmation duration versus A.",
+    "Falling-at-prompt count no greater than A.",
+    "No newly quiet high-band window censored by gap/end rather than observed below-band exit."
+  ],
+  "id": "C-v1-unseen-evaluation",
+  "interpretation": "Research regression gates only, not clinical safety qualification or authorization for alerts.",
+  "iob": "Unavailable in these datasets; timing-only evaluation, not IOB-aware qualification.",
+  "plan": "Carry preceding partitions as causal warm-up; score only the named unseen partition. Strict server availability primary; event-time arm sensitivity only. Freeze before opening validation; run holdout only after validation gates pass. Never retune against either result.",
+  "selectionReason": "Retain the shorter-wait settings while testing bounded reassessment, rather than select the fewest prompts.",
+  "sourceSHA256": {
+    "Package.swift": "418f9be2e61ca0b68ad189379a4727839c62fbd4439822dc293e0429395bc6f1",
+    "Sources/AttentionReplayCLI/main.swift": "88edc164598ea031ec0d251a5ec8d69258fa4f09c76ae0af2d2cb1c2604f4d84",
+    "Sources/AttentionReplayCore/Engine.swift": "a5c5fcf2837efc8e997494761b9b521941d83089a978933e445c1693200a5354",
+    "Sources/AttentionReplayCore/Model.swift": "e70ee8baeab252a69d8f6083ae0e12209a5e123ae0b7fd7ae036128db8a2d8a4",
+    "Sources/AttentionReplayCore/Replay.swift": "7e6c734970f41b9634ca3e21e3fb03c467618111585131cb2d9c80bf689c977e",
+    "Sources/AttentionReplayCore/Scenarios.swift": "23d085aa30af5aa45bcf4806a324fa7b3615035ba38bbbc5ab541f421f1137c4",
+    "context_analysis.py": "e26d2f335d127d67719ba37f6ddce9f81fd49fe230119aec44adf11bf24a3167",
+    "fetch_history.py": "84eec0fc612091290424c159e67a64ba399093b333e75c1867614fb2622a5dd0",
+    "frozen_evaluation.py": "c678fd364faa2dcc39a67ca1950b8fac3b114dbd72105ce533f1d4ae23bb78fe",
+    "insulin_context.py": "335fbc7a7b407c33033daf57ff8bb28294e765bbd4c6bfbd40577372ec315c86"
+  }
+}

@@ -8,12 +8,30 @@
 
 import Foundation
 import UIKit
+import SwiftUI
 
 class TreatmentsViewController: UIViewController {
+    private enum TimelineItem {
+        case treatment(TreatmentEntry)
+        case context(AttentionContextEvent)
+
+        var date: Date {
+            switch self {
+            case .treatment(let treatment): return treatment.date
+            case .context(let event): return event.occurredAt
+            }
+        }
+    }
+
     // MARK: - private properties
 	
     /// TreatmentCollection is used to get and sort data.
     private var treatmentCollection: TreatmentCollection?
+
+    /// Local food-context records are shown in the same dated timeline, but
+    /// never become Core Data carbohydrate treatments.
+    private var timelineDates: [DateOnly] = []
+    private var timelineItemsByDate: [DateOnly: [TimelineItem]] = [:]
 	
     /// reference to coreDataManager
     private var coreDataManager: CoreDataManager!
@@ -35,6 +53,10 @@ class TreatmentsViewController: UIViewController {
     @IBOutlet weak var filterBolusButtonOutlet: UIButton!
     @IBOutlet weak var filterCarbsButtonOutlet: UIButton!
     @IBOutlet weak var filterBasalButtonOutlet: UIButton!
+
+    #if DEBUG
+    private var attentionEngineDebugButton: UIBarButtonItem?
+    #endif
     
     // Actions
     @IBAction func filterSmallBolusButtonAction(_ sender: UIButton) {
@@ -123,6 +145,10 @@ class TreatmentsViewController: UIViewController {
         filterLabelOutlet.text = Texts_TreatmentsView.filterTreatmentsLabel
         
         titleNavigation.title = Texts_TreatmentsView.treatmentsTitle
+
+        #if DEBUG
+        installAttentionEngineDebugActionIfNeeded()
+        #endif
         
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.nightscoutTreatmentsUpdateCounter.rawValue, options: .new, context: nil)
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.bloodGlucoseUnitIsMgDl.rawValue, options: .new, context: nil)
@@ -132,6 +158,16 @@ class TreatmentsViewController: UIViewController {
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.showCarbsTreatmentsInList.rawValue, options: .new, context: nil)
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.showBasalTreatmentsInList.rawValue, options: .new, context: nil)
         UserDefaults.standard.addObserver(self, forKeyPath: UserDefaults.Key.nightscoutFollowType.rawValue, options: .new, context: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(attentionContextDidChange), name: .attentionContextDidChange, object: nil)
+
+        if treatmentEntryAccessor != nil {
+            reload()
+        }
+    }
+
+    @objc private func attentionContextDidChange() {
+        guard isViewLoaded, treatmentEntryAccessor != nil else { return }
+        reload()
     }
 	
     /// Override prepare for segue, we must call configure on the TreatmentsInsertViewController.
@@ -152,6 +188,16 @@ class TreatmentsViewController: UIViewController {
             self.reload()
         })
     }
+
+    override func shouldPerformSegue(withIdentifier identifier: String, sender: Any?) -> Bool {
+        guard identifier == TreatmentsViewController.SegueIdentifiers.TreatmentsToNewTreatmentsSegue.rawValue,
+              sender is UIBarButtonItem else {
+            return true
+        }
+
+        presentUnifiedEntry()
+        return false
+    }
 	
     // MARK: - public functions
 	
@@ -161,7 +207,9 @@ class TreatmentsViewController: UIViewController {
         self.coreDataManager = coreDataManager
         treatmentEntryAccessor = TreatmentEntryAccessor(coreDataManager: coreDataManager)
 	
-        reload()
+        if isViewLoaded {
+            reload()
+        }
     }
 	
     // MARK: - private functions
@@ -195,10 +243,131 @@ class TreatmentsViewController: UIViewController {
             treatmentsArray = treatmentsArray.filter { $0.treatmentType != .BgCheck }
         }
 
-        // assign the filtered treatmentsArray to the treatmentCollection and reload
+        // Keep the existing treatment collection for its canonical treatment
+        // sorting, then merge local food context only for display.
         treatmentCollection = TreatmentCollection(treatments: treatmentsArray)
+
+        var itemsByDate: [DateOnly: [TimelineItem]] = [:]
+        for treatment in treatmentsArray {
+            itemsByDate[DateOnly(date: treatment.date), default: []].append(.treatment(treatment))
+        }
+
+        let sevenDaysAgo = Date().addingTimeInterval(-TimeInterval(days: 7))
+        for event in AttentionContextService.shared.activeEvents(since: sevenDaysAgo) {
+            itemsByDate[DateOnly(date: event.occurredAt), default: []].append(.context(event))
+        }
+
+        timelineItemsByDate = itemsByDate
+        timelineDates = Array(itemsByDate.keys).sorted(by: >)
+        for date in timelineDates {
+            timelineItemsByDate[date]?.sort { $0.date > $1.date }
+        }
         
         tableView.reloadData()
+    }
+
+    func presentUnifiedEntry() {
+        present(makeUnifiedEntryViewController(), animated: true)
+    }
+
+    func makeUnifiedEntryViewController() -> UIViewController {
+        let viewController = UIHostingController(rootView: UnifiedTreatmentEntryView(
+            onLog: { [weak self] draft in self?.logUnifiedEntry(draft) },
+            onCancel: {}
+        ))
+        viewController.overrideUserInterfaceStyle = .dark
+        return viewController
+    }
+
+    #if DEBUG
+    /// V7 developer entry point: the engine inspects the same local context
+    /// timeline shown by Treatments, but remains entirely shadow-only.
+    private func installAttentionEngineDebugActionIfNeeded() {
+        guard attentionEngineDebugButton == nil else { return }
+        let button = UIBarButtonItem(
+            image: UIImage(systemName: "waveform.path.ecg"),
+            style: .plain,
+            target: self,
+            action: #selector(openAttentionEngineDebug)
+        )
+        button.accessibilityLabel = "Attention Engine debug"
+
+        var items = titleNavigation.rightBarButtonItems ?? []
+        if items.isEmpty, let existing = titleNavigation.rightBarButtonItem {
+            items = [existing]
+        }
+        items.insert(button, at: 0)
+        titleNavigation.rightBarButtonItems = items
+        attentionEngineDebugButton = button
+    }
+
+    @objc private func openAttentionEngineDebug() {
+        let dataSource = coreDataManager.map(AttentionEngineObservationDataSource.init)
+        let viewController = UIHostingController(rootView: AttentionEngineDebugView(dataSource: dataSource))
+        viewController.overrideUserInterfaceStyle = .dark
+        present(viewController, animated: true)
+    }
+    #endif
+
+    private func logUnifiedEntry(_ draft: UnifiedTreatmentDraft) {
+        if draft.ate {
+            if let event = AttentionContextService.shared.recordAte(now: draft.foodTime) {
+                AttentionContextService.shared.updateAte(id: event.id, occurredAt: draft.foodTime, mealSize: draft.mealSize, note: draft.foodNote)
+            }
+        }
+
+        if draft.exerciseEnabled {
+            if draft.exerciseWhen == "Done", let activeExercise = AttentionContextService.shared.activeExercise() {
+                AttentionContextService.shared.endExercise(id: activeExercise.id, type: draft.exerciseType)
+            } else {
+                _ = AttentionContextService.shared.recordExercise(
+                    start: draft.exerciseStart,
+                    end: draft.exerciseWhen == "Done" ? draft.exerciseEnd : nil,
+                    type: draft.exerciseType
+                )
+            }
+        }
+
+        var dateOffset = TimeInterval(0)
+        func logTreatment(_ value: Double?, type: TreatmentType) {
+            guard let value else { return }
+            _ = TreatmentEntry(
+                date: Date(timeInterval: dateOffset, since: draft.insulinTime),
+                value: value,
+                treatmentType: type,
+                nightscoutEventType: nil,
+                enteredBy: nil,
+                nsManagedObjectContext: coreDataManager.mainManagedObjectContext
+            )
+            dateOffset += 0.001
+        }
+
+        logTreatment(draft.fastInsulin, type: .Insulin)
+        if let fastInsulin = draft.fastInsulin {
+            UserDefaults.standard.recordFastInsulinProductDose(amount: fastInsulin, at: draft.insulinTime)
+        }
+        logTreatment(draft.longInsulin, type: .LongActingInsulin)
+        if let bgCheck = draft.bgCheck {
+            let converted = bgCheck.mmolToMgdl(mgDl: UserDefaults.standard.bloodGlucoseUnitIsMgDl).bgValueRounded(mgDl: UserDefaults.standard.bloodGlucoseUnitIsMgDl)
+            logTreatment(converted, type: .BgCheck)
+        }
+
+        if draft.fastInsulin != nil || draft.longInsulin != nil || draft.bgCheck != nil {
+            coreDataManager.saveChanges()
+            if (UserDefaults.standard.timeStampLatestNightscoutSyncRequest ?? Date.distantPast).timeIntervalSinceNow < -ConstantsNightscout.minimiumTimeBetweenTwoTreatmentSyncsInSeconds {
+                UserDefaults.standard.timeStampLatestNightscoutSyncRequest = .now
+                UserDefaults.standard.nightscoutSyncRequired = true
+            }
+        }
+
+        // Home presents this form directly. In that route the Treatments
+        // controller can exist without its storyboard table being loaded;
+        // reloading the nil outlet would crash immediately after a log.
+        // When the user later opens Treatments, its normal appearance reload
+        // picks up the saved records.
+        if isViewLoaded {
+            reload()
+        }
     }
     
     // MARK: - overriden functions
@@ -235,36 +404,41 @@ extension TreatmentsViewController {
 
 extension TreatmentsViewController: UITableViewDelegate, UITableViewDataSource {
     func numberOfSections(in tableView: UITableView) -> Int {
-        return treatmentCollection?.dateOnlys().count ?? 0
+        return timelineDates.count
     }
 	
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        guard let treatmentCollection = treatmentCollection else {
-            // set this to 44 (the IB row height) instead of 0 to avoid the layout warning in Xcode.
-            return 44
-        }
-        // Gets the treatments given the section as the date index.
-        let treatments = treatmentCollection.treatmentsForDateOnlyAt(section)
-        return treatments.count
+        guard section < timelineDates.count else { return 0 }
+        return timelineItemsByDate[timelineDates[section]]?.count ?? 0
     }
 	
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        guard let cell = tableView.dequeueReusableCell(withIdentifier: "TreatmentsCell", for: indexPath) as? TreatmentTableViewCell, let treatmentCollection = treatmentCollection else {
+        guard let cell = tableView.dequeueReusableCell(withIdentifier: "TreatmentsCell", for: indexPath) as? TreatmentTableViewCell,
+              let item = timelineItemsByDate[timelineDates[indexPath.section]]?[indexPath.row] else {
             fatalError("Unexpected Table View Cell")
         }
-		
-        let treatment = treatmentCollection.getTreatment(dateIndex: indexPath.section, treatmentIndex: indexPath.row)
-        cell.setupWithTreatment(treatment)
-        
-        // clicking the cell will always open a new screen which allows the user to edit the treatment *unless* it's a basal rate
-        switch treatment.treatmentType {
-        case .Basal, .SiteChange, .SensorStart, .PumpBatteryChange:
-            cell.accessoryType = .disclosureIndicator
-            cell.accessoryView = nil
-            
-        default:
+
+        switch item {
+        case .context(let event):
+            if event.kind == .ate {
+                cell.setupWithAte(event)
+            } else {
+                cell.setupWithExercise(event)
+            }
             cell.accessoryType = .disclosureIndicator
             cell.accessoryView = DTCustomColoredAccessory(color: ConstantsUI.disclosureIndicatorColor)
+        case .treatment(let treatment):
+            cell.setupWithTreatment(treatment)
+
+            // Clicking a treatment opens the existing edit screen.
+            switch treatment.treatmentType {
+            case .Basal, .SiteChange, .SensorStart, .PumpBatteryChange:
+                cell.accessoryType = .disclosureIndicator
+                cell.accessoryView = nil
+            default:
+                cell.accessoryType = .disclosureIndicator
+                cell.accessoryView = DTCustomColoredAccessory(color: ConstantsUI.disclosureIndicatorColor)
+            }
         }
         
         return cell
@@ -276,25 +450,20 @@ extension TreatmentsViewController: UITableViewDelegate, UITableViewDataSource {
 	
     func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
         if editingStyle == .delete {
-            guard let treatmentCollection = treatmentCollection else {
-                return
-            }
+            guard let item = timelineItemsByDate[timelineDates[indexPath.section]]?[indexPath.row] else { return }
 
-            // Get the treatment the user wants to delete.
-            let treatment = treatmentCollection.getTreatment(dateIndex: indexPath.section, treatmentIndex: indexPath.row)
-			
-            // set treatmentDelete to true in coredata.
-            treatment.treatmentdeleted = true
-            
-            // set uploaded to false, so that at next nightscout sync, the treatment will be deleted at Nightscout
-            treatment.uploaded = false
-			
-            coreDataManager.saveChanges()
-            
-            // trigger nightscoutsync
-            if (UserDefaults.standard.timeStampLatestNightscoutSyncRequest ?? Date.distantPast).timeIntervalSinceNow < -ConstantsNightscout.minimiumTimeBetweenTwoTreatmentSyncsInSeconds {
-                UserDefaults.standard.timeStampLatestNightscoutSyncRequest = .now
-                UserDefaults.standard.nightscoutSyncRequired = true
+            switch item {
+            case .context(let event):
+                AttentionContextService.shared.undo(id: event.id)
+            case .treatment(let treatment):
+                treatment.treatmentdeleted = true
+                treatment.uploaded = false
+                coreDataManager.saveChanges()
+
+                if (UserDefaults.standard.timeStampLatestNightscoutSyncRequest ?? Date.distantPast).timeIntervalSinceNow < -ConstantsNightscout.minimiumTimeBetweenTwoTreatmentSyncsInSeconds {
+                    UserDefaults.standard.timeStampLatestNightscoutSyncRequest = .now
+                    UserDefaults.standard.nightscoutSyncRequired = true
+                }
             }
             
             // Reloads data and table.
@@ -303,12 +472,8 @@ extension TreatmentsViewController: UITableViewDelegate, UITableViewDataSource {
     }
 	
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        guard let treatmentCollection = treatmentCollection else {
-            return ""
-        }
-		
-        // Title will be the date formatted.
-        let date = treatmentCollection.dateOnlyAt(section).date
+        guard section < timelineDates.count else { return "" }
+        let date = timelineDates[section].date
 
         let formatter = DateFormatter()
         formatter.setLocalizedDateFormatFromTemplate(ConstantsUI.dateFormatDayMonthYear)
@@ -338,8 +503,20 @@ extension TreatmentsViewController: UITableViewDelegate, UITableViewDataSource {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         
-        if treatmentCollection?.getTreatment(dateIndex: indexPath.section, treatmentIndex: indexPath.row).treatmentType != .Basal && treatmentCollection?.getTreatment(dateIndex: indexPath.section, treatmentIndex: indexPath.row).treatmentType != .SiteChange && treatmentCollection?.getTreatment(dateIndex: indexPath.section, treatmentIndex: indexPath.row).treatmentType != .SensorStart && treatmentCollection?.getTreatment(dateIndex: indexPath.section, treatmentIndex: indexPath.row).treatmentType != .PumpBatteryChange {
-            performSegue(withIdentifier: TreatmentsViewController.SegueIdentifiers.TreatmentsToNewTreatmentsSegue.rawValue, sender: treatmentCollection?.getTreatment(dateIndex: indexPath.section, treatmentIndex: indexPath.row))
+        guard let item = timelineItemsByDate[timelineDates[indexPath.section]]?[indexPath.row] else { return }
+        if case .context(let event) = item {
+            let editor: AnyView = event.kind == .ate
+                ? AnyView(AteContextEditView(event: event))
+                : AnyView(ExerciseContextEditView(event: event))
+            let controller = UIHostingController(rootView: editor)
+            controller.overrideUserInterfaceStyle = .dark
+            present(controller, animated: true)
+        } else if case .treatment(let treatment) = item,
+           treatment.treatmentType != .Basal,
+           treatment.treatmentType != .SiteChange,
+           treatment.treatmentType != .SensorStart,
+           treatment.treatmentType != .PumpBatteryChange {
+            performSegue(withIdentifier: TreatmentsViewController.SegueIdentifiers.TreatmentsToNewTreatmentsSegue.rawValue, sender: treatment)
         }
     }
 }

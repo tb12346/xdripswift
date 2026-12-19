@@ -8,7 +8,8 @@
 "treatments_insulin_unit" = "U";
 "treatments_exercise_unit" = "min";
 "treatments_carbs" = "Carbs";
-"treatments_insulin" = "Bolus";
+"treatments_insulin" = "Fast insulin";
+"treatments_long_acting_insulin" = "Long insulin";
 "treatments_exercise" = "Exercise";
 "treatments_bgcheck" = "BG Check";
 "treatments_question_mark" = "?";

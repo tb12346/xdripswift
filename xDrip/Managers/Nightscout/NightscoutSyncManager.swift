@@ -1348,6 +1348,8 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
                 switch otherTreatmentEntry.treatmentType {
                 case .Insulin:
                     treatmentToUploadToNightscoutAsDictionary["insulin"] = otherTreatmentEntry.value
+				case .LongActingInsulin:
+					treatmentToUploadToNightscoutAsDictionary["insulin"] = otherTreatmentEntry.value
                 case .Carbs:
                     treatmentToUploadToNightscoutAsDictionary["carbs"] = otherTreatmentEntry.value
                 case .Exercise:

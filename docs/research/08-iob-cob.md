@@ -1,5 +1,10 @@
 # Research 08 — Insulin on Board + Carbs on Board
 
+> **Implementation update, 2026-10-04:** xDrip 7.1 now supplies local IOB through
+> `TherapyMetricsManager`. Reuse that provider; the older reference/rebuild
+> recommendation below is superseded. See
+> [current reuse decision](../product/08-bounded-reassessment-and-iob-reuse.md).
+
 **Status:** Complete  
 **Research date:** 2026-08-16
 

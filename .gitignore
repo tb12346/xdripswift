@@ -122,3 +122,7 @@ xdripswift.wiki/
 commit.txt
 
 *.bak
+
+# Private local replay inputs. These may contain personal health data and must
+# never be committed, uploaded, or used as app fixtures.
+PrivateHealthData/

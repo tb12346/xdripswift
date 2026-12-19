@@ -34,6 +34,10 @@ class TreatmentTableViewCell: UITableViewCell {
         case .Insulin:
             self.iconImageView.image = UIImage(systemName: "arrowtriangle.down.fill")!
             self.iconImageView.tintColor = ConstantsGlucoseChart.bolusTreatmentColor
+
+        case .LongActingInsulin:
+            self.iconImageView.image = UIImage(systemName: "syringe.fill")!
+            self.iconImageView.tintColor = .systemPurple
             
         case .Carbs:
             self.iconImageView.image = UIImage(systemName: "circle.fill")!
@@ -101,5 +105,57 @@ class TreatmentTableViewCell: UITableViewCell {
         }
         
         self.valueSecondaryLabel.textColor = UIColor(resource: .colorSecondary)
+    }
+
+    /// Displays a local attention-context event in the shared Treatments
+    /// timeline without converting it into a carbohydrate treatment.
+    public func setupWithAte(_ event: AttentionContextEvent) {
+        let formatter = DateFormatter()
+        formatter.amSymbol = ConstantsUI.timeFormatAM
+        formatter.pmSymbol = ConstantsUI.timeFormatPM
+        formatter.setLocalizedDateFormatFromTemplate(ConstantsUI.timeFormatHoursMins)
+
+        dateLabel.text = formatter.string(from: event.occurredAt)
+        dateLabel.textColor = UIColor(resource: .colorPrimary)
+        iconImageView.image = UIImage(systemName: "fork.knife")
+        iconImageView.tintColor = .systemOrange
+        typeLabel.text = "Ate"
+        typeLabel.textColor = UIColor(resource: .colorPrimary)
+        valueLabel.text = event.mealSize?.title
+        valueLabel.textColor = UIColor(resource: .colorPrimary)
+        unitLabel.text = nil
+        valueSecondaryLabel.text = event.note
+        valueSecondaryLabel.textColor = UIColor(resource: .colorSecondary)
+        valueSecondaryLabel.isHidden = event.note == nil
+    }
+
+    public func setupWithExercise(_ event: AttentionContextEvent) {
+        let formatter = DateFormatter()
+        formatter.amSymbol = ConstantsUI.timeFormatAM
+        formatter.pmSymbol = ConstantsUI.timeFormatPM
+        formatter.setLocalizedDateFormatFromTemplate(ConstantsUI.timeFormatHoursMins)
+
+        dateLabel.text = formatter.string(from: event.occurredAt)
+        dateLabel.textColor = UIColor(resource: .colorPrimary)
+        iconImageView.image = UIImage(systemName: "figure.run")
+        iconImageView.tintColor = .systemPink
+        let type = event.exerciseType?.title
+        typeLabel.text = event.endedAt == nil
+            ? "Exercise active"
+            : ["Exercise", type].compactMap { $0 }.joined(separator: " · ")
+        typeLabel.textColor = UIColor(resource: .colorPrimary)
+        valueLabel.text = event.endedAt.map { exerciseDuration(from: event.occurredAt, to: $0) } ?? type
+        valueLabel.textColor = UIColor(resource: .colorPrimary)
+        unitLabel.text = nil
+        valueSecondaryLabel.text = event.endedAt == nil ? "Active" : nil
+        valueSecondaryLabel.textColor = UIColor(resource: .colorSecondary)
+        valueSecondaryLabel.isHidden = event.endedAt != nil
+    }
+
+    private func exerciseDuration(from start: Date, to end: Date) -> String {
+        let totalMinutes = max(0, Int(end.timeIntervalSince(start)) / 60)
+        if totalMinutes == 0 { return "<1m" }
+        if totalMinutes < 60 { return "\(totalMinutes)m" }
+        return "\(totalMinutes / 60)h \(totalMinutes % 60)m"
     }
 }

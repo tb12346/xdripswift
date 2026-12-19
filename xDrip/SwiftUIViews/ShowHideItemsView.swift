@@ -22,6 +22,17 @@ struct ShowHideItemsView: View {
     @State private var speakReadings = UserDefaults.standard.speakReadings
     @State private var allowStandByHighContrast = UserDefaults.standard.allowStandByHighContrast
     @State private var forceStandByBigNumbers = UserDefaults.standard.forceStandByBigNumbers
+    #if DEBUG
+    @State private var showingAttentionPrototype = false
+    #endif
+
+    /// Optional because the storyboard segue can be reached while Core Data is
+    /// still starting. The debug surface remains read-only in either case.
+    let attentionEngineDataSource: AttentionEngineObservationDataSource?
+
+    init(attentionEngineDataSource: AttentionEngineObservationDataSource? = nil) {
+        self.attentionEngineDataSource = attentionEngineDataSource
+    }
     
     // MARK: - private properties
     
@@ -71,6 +82,22 @@ struct ShowHideItemsView: View {
                                 UserDefaults.standard.speakReadings = newValue
                             }
                     }
+
+                    #if DEBUG
+                    Section(header: Text("Prototype"), footer: Text("Fake data only. This does not log treatments, schedule notifications, or change glucose safety behaviour.")) {
+                        Button {
+                            showingAttentionPrototype = true
+                        } label: {
+                            Label("Attention prototype", systemImage: "flask")
+                        }
+                        .sheet(isPresented: $showingAttentionPrototype) {
+                            AttentionPrototypeView {
+                                showingAttentionPrototype = false
+                                NotificationCenter.default.post(name: .attentionPrototypeOpenInsulinTreatment, object: nil)
+                            }
+                        }
+                    }
+                    #endif
                 }
             }
             .navigationTitle(Texts_HomeView.showHideItemsTitle)

@@ -37,8 +37,12 @@ enum Texts_TreatmentsView {
 	}()
 	
 	static let insulin:String = {
-		return NSLocalizedString("treatments_insulin", tableName: filename, bundle: Bundle.main, value: "Bolus", comment: "Bolus.")
+		return NSLocalizedString("treatments_insulin", tableName: filename, bundle: Bundle.main, value: "Fast insulin", comment: "Fast-acting insulin.")
 	}()
+
+    static let longActingInsulin:String = {
+        return NSLocalizedString("treatments_long_acting_insulin", tableName: filename, bundle: Bundle.main, value: "Long insulin", comment: "Long-acting insulin.")
+    }()
 	
 	static let exercise:String = {
 		return NSLocalizedString("treatments_exercise", tableName: filename, bundle: Bundle.main, value: "Exercise", comment: "Exercise.")

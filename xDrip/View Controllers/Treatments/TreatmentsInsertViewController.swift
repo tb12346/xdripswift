@@ -7,8 +7,9 @@
 //
 
 import Foundation
+import SwiftUI
 
-class TreatmentsInsertViewController: UIViewController {
+class TreatmentsInsertViewController: UIViewController, UITextFieldDelegate {
     @IBOutlet weak var titleNavigation: UINavigationItem!
     
     @IBOutlet weak var carbsLabel: UILabel!
@@ -24,7 +25,9 @@ class TreatmentsInsertViewController: UIViewController {
     @IBOutlet weak var carbsTextField: UITextField!
     @IBOutlet weak var insulinTextField: UITextField!
     @IBOutlet weak var exerciseTextField: UITextField!
-    @IBOutlet weak var basalRateTextField: UITextField! // not currently used
+    /// Reused by the new-entry screen for long-acting insulin. Existing pump
+    /// temp-basal records still use the same outlet read-only when edited.
+    @IBOutlet weak var basalRateTextField: UITextField!
     @IBOutlet weak var bgCheckTextField: UITextField!
     
     @IBOutlet weak var carbsUnitLabel: UILabel!
@@ -54,6 +57,16 @@ class TreatmentsInsertViewController: UIViewController {
     /// used if this viewcontroller is used to update an existing entry
     /// - if nil then viewcontroller is used to add a (or mote) new entry (or entries)
     private var treatMentEntryToUpdate: TreatmentEntry?
+
+    /// The normal entry surface should stay focused on carbs and insulin.
+    /// Legacy/manual fields are available deliberately, rather than competing
+    /// with the common actions every time the form opens.
+    private var showingMoreFields = false
+    private var moreButton: UIBarButtonItem?
+
+    /// Narrows the form for a fast-insulin shortcut. Saving remains an explicit
+    /// user action through the established treatment-entry implementation.
+    private var isFastInsulinEntry = false
 	
     // MARK: - View Life Cycle
     
@@ -64,9 +77,14 @@ class TreatmentsInsertViewController: UIViewController {
 	
     // will assign datePicker.date to treatMentEntryToUpdate.date
     override func viewDidLoad() {
-        // let's hide the basal rates when adding a new treatment as it's not needed whilst we're just using it in Nightscout follower mode
-        basalRateStackView.isHidden = true
-        
+        super.viewDidLoad()
+
+        // The standard form keeps numeric fields for insulin, but the food and
+        // exercise rows open their richer context flows instead of pretending
+        // food is a known carb amount or exercise is only a duration.
+        carbsTextField.delegate = self
+        exerciseTextField.delegate = self
+
         if let treatMentEntryToUpdate = treatMentEntryToUpdate {
             datePicker.date = treatMentEntryToUpdate.date
         }
@@ -90,24 +108,30 @@ class TreatmentsInsertViewController: UIViewController {
         bgCheckTextField.placeholder = Double(0).mgDlToMmolAndToString(mgDl: UserDefaults.standard.bloodGlucoseUnitIsMgDl)
         
         // Labels for each TextField
-        carbsLabel.text = Texts_TreatmentsView.carbs
+        carbsLabel.text = treatMentEntryToUpdate == nil ? "Ate" : Texts_TreatmentsView.carbs
         insulinLabel.text = Texts_TreatmentsView.insulin
         exerciseLabel.text = Texts_TreatmentsView.exercise
         bgCheckLabel.text = Texts_TreatmentsView.bgCheck
-        basalRateLabel.text = Texts_TreatmentsView.basalRate
+        basalRateLabel.text = treatMentEntryToUpdate?.treatmentType == .Basal ? Texts_TreatmentsView.basalRate : Texts_TreatmentsView.longActingInsulin
 		
         // Unit labels for each TextField
-        carbsUnitLabel.text = Texts_TreatmentsView.carbsUnit
+        carbsUnitLabel.text = treatMentEntryToUpdate == nil ? nil : Texts_TreatmentsView.carbsUnit
         insulinUnitLabel.text = Texts_TreatmentsView.insulinUnit
-        exerciseUnitLabel.text = Texts_TreatmentsView.exerciseUnit
+        exerciseUnitLabel.text = treatMentEntryToUpdate == nil ? nil : Texts_TreatmentsView.exerciseUnit
         bgCheckUnitLabel.text = String(UserDefaults.standard.bloodGlucoseUnitIsMgDl ? Texts_Common.mgdl : Texts_Common.mmol)
-        basalRateUnitLabel.text = Texts_TreatmentsView.basalRateUnit
+        basalRateUnitLabel.text = treatMentEntryToUpdate?.treatmentType == .Basal ? Texts_TreatmentsView.basalRateUnit : Texts_TreatmentsView.insulinUnit
         
         // Done button
         addDoneButtonOnNumpad(textField: carbsTextField)
         addDoneButtonOnNumpad(textField: insulinTextField)
         addDoneButtonOnNumpad(textField: exerciseTextField)
+        addDoneButtonOnNumpad(textField: basalRateTextField)
         addDoneButtonOnNumpad(textField: bgCheckTextField)
+
+        // `.Basal` is a pump temp-basal rate imported from Nightscout. It must
+        // remain read-only and must never be confused with a long-acting
+        // injection. For a new entry, the same row is the long-insulin amount.
+        basalRateTextField.isEnabled = treatMentEntryToUpdate?.treatmentType != .Basal
         
         // Entered by field if needed
         enteredByLabel.text = Texts_TreatmentsView.enteredBy
@@ -115,6 +139,15 @@ class TreatmentsInsertViewController: UIViewController {
         enteredByValue.textColor = treatMentEntryToUpdate?.enteredBy != nil ? UIColor(resource: .colorSecondary) : UIColor(resource: .colorTertiary)
         
         setDismissKeyboard()
+
+        if treatMentEntryToUpdate == nil {
+            carbsTextField.text = nil
+            carbsTextField.placeholder = "Add"
+            exerciseTextField.text = nil
+            exerciseTextField.placeholder = "Add"
+            bgCheckStackView.isHidden = true
+            configureMoreButton()
+        }
 
         if let treatMentEntryToUpdate = treatMentEntryToUpdate {
             switch treatMentEntryToUpdate.treatmentType {
@@ -168,9 +201,28 @@ class TreatmentsInsertViewController: UIViewController {
                 carbsStackView.isHidden = true
                 exerciseStackView.isHidden = true
                 bgCheckStackView.isHidden = true
+
+            case .LongActingInsulin:
+                basalRateTextField.text = (round(treatMentEntryToUpdate.value * 100) / 100).stringWithoutTrailingZeroes
+
+                carbsStackView.isHidden = true
+                insulinStackView.isHidden = true
+                exerciseStackView.isHidden = true
+                bgCheckStackView.isHidden = true
                 
             default:
                 break
+            }
+        }
+
+        if isFastInsulinEntry && treatMentEntryToUpdate == nil {
+            titleNavigation.title = "Log insulin"
+            carbsStackView.isHidden = true
+            exerciseStackView.isHidden = true
+            basalRateStackView.isHidden = true
+            bgCheckStackView.isHidden = true
+            DispatchQueue.main.async {
+                self.insulinTextField.becomeFirstResponder()
             }
         }
     }
@@ -261,6 +313,9 @@ class TreatmentsInsertViewController: UIViewController {
                 
             case .BgCheck:
                 updateFunction(bgCheckTextField)
+
+            case .LongActingInsulin:
+                updateFunction(basalRateTextField)
                 
             case .Basal, .SiteChange, .SensorStart, .PumpBatteryChange:
                 break
@@ -312,6 +367,7 @@ class TreatmentsInsertViewController: UIViewController {
             createFunction(carbsTextField.text, .Carbs)
             createFunction(insulinTextField.text, .Insulin)
             createFunction(exerciseTextField.text, .Exercise)
+            createFunction(basalRateTextField.text, .LongActingInsulin)
             createFunction(bgCheckTextField.text, .BgCheck)
         }
         
@@ -334,6 +390,71 @@ class TreatmentsInsertViewController: UIViewController {
         self.completionHandler = completionHandler
         
         self.treatMentEntryToUpdate = treatMentEntryToUpdate
+    }
+
+    // MARK: - focused entry options
+
+    private func configureMoreButton() {
+        let button = UIBarButtonItem(title: "More", style: .plain, target: self, action: #selector(toggleMoreFields))
+        moreButton = button
+        titleNavigation.rightBarButtonItems = [doneButton, button]
+    }
+
+    @objc private func toggleMoreFields() {
+        showingMoreFields.toggle()
+        bgCheckStackView.isHidden = !showingMoreFields
+        moreButton?.title = showingMoreFields ? "Less" : "More"
+    }
+
+    /// Focus the established treatment form on fast insulin.
+    public func configureAsFastInsulinEntry() {
+        isFastInsulinEntry = true
+    }
+
+    // MARK: - context entry routes
+
+    func textFieldShouldBeginEditing(_ textField: UITextField) -> Bool {
+        guard treatMentEntryToUpdate == nil else { return true }
+
+        if textField == carbsTextField {
+            presentAteContext()
+            return false
+        }
+
+        if textField == exerciseTextField {
+            presentExerciseContext()
+            return false
+        }
+
+        return true
+    }
+
+    private func presentAteContext() {
+        guard let event = AttentionContextService.shared.recordAte() else { return }
+        let viewController = UIHostingController(rootView: AteQuickLogView(event: event) { [weak self] amount, date in
+            self?.logFastInsulinFromContext(amount: amount, at: date) ?? false
+        })
+        present(viewController, animated: true)
+    }
+
+    private func presentExerciseContext() {
+        present(UIHostingController(rootView: ExerciseQuickLogView()), animated: true)
+    }
+
+    private func logFastInsulinFromContext(amount: Double, at date: Date) -> Bool {
+        guard amount > 0 else { return false }
+
+        _ = TreatmentEntry(
+            date: date,
+            value: amount,
+            treatmentType: .Insulin,
+            nightscoutEventType: nil,
+            enteredBy: nil,
+            nsManagedObjectContext: coreDataManager.mainManagedObjectContext
+        )
+        coreDataManager.saveChanges()
+        setNightscoutSyncRequiredToTrue()
+        return true
     }
 	
     // MARK: - private functions

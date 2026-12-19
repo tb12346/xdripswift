@@ -26,11 +26,48 @@ final class TreatmentsNavigationController: UINavigationController {
 	// MARK: - public functions
 	
 	/// configure
-	public func configure(coreDataManager: CoreDataManager) {
+    public func configure(coreDataManager: CoreDataManager) {
 		// initalize private properties
 		self.coreDataManager = coreDataManager
 		self.treatmentEntryAccessor = TreatmentEntryAccessor(coreDataManager: coreDataManager)
-	}
+
+        // A tab selection can show the child before this navigation
+        // controller's delegate callback. Configure an already-loaded child
+        // immediately as well, rather than letting it read a nil accessor.
+        if let treatmentsViewController = topViewController as? TreatmentsViewController {
+            treatmentsViewController.configure(coreDataManager: coreDataManager)
+        }
+    }
+
+    /// Opens the existing canonical treatment form focused on fast insulin.
+    /// The amount still requires an explicit Save; this shortcut never writes
+    /// an insulin record by itself.
+    public func openFastInsulinEntry() {
+        popToRootViewController(animated: false)
+
+        guard let treatmentsViewController = topViewController as? TreatmentsViewController else {
+            return
+        }
+
+        treatmentsViewController.performSegue(
+            withIdentifier: TreatmentsViewController.SegueIdentifiers.TreatmentsToNewTreatmentsSegue.rawValue,
+            sender: nil
+        )
+
+        (topViewController as? TreatmentsInsertViewController)?.configureAsFastInsulinEntry()
+    }
+
+    /// Opens the explicit unified treatment form from another app surface.
+    /// No event is created until the user chooses Log in that form.
+    public func openUnifiedEntry() {
+        popToRootViewController(animated: false)
+
+        guard let treatmentsViewController = topViewController as? TreatmentsViewController else {
+            return
+        }
+
+        treatmentsViewController.presentUnifiedEntry()
+    }
 	
 	// MARK: - overrides
 	
@@ -61,7 +98,8 @@ extension TreatmentsNavigationController: UINavigationControllerDelegate {
     
 	func navigationController(_ navigationController: UINavigationController, willShow viewController: UIViewController, animated: Bool) {
 		
-		if let treatmentsViewController = viewController as? TreatmentsViewController {
+		if let treatmentsViewController = viewController as? TreatmentsViewController,
+           let coreDataManager = coreDataManager {
             
 			treatmentsViewController.configure(coreDataManager: coreDataManager)
             
@@ -70,5 +108,3 @@ extension TreatmentsNavigationController: UINavigationControllerDelegate {
 	}
     
 }
-
-

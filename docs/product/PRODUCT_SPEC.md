@@ -6,6 +6,36 @@
 
 This is the canonical living product specification for the personal diabetes attention-management project. Product decisions should be captured here as they are locked. Implementation detail should remain subordinate to the product behaviour and safety contract.
 
+**Execution plan and chat handoff:** [delivery roadmap](11-delivery-roadmap.md).
+Update its milestone checklist and evidence when implementing or changing scope.
+
+**Current build milestone (2026-10-28):** [first phone companion build](10-phone-companion-build.md).
+Free-account trial variant preserves V7 and the frozen engine; NFC disabled only
+in that variant; the free phone trial also omits Watch packaging. Personal Team
+signing, phone installation and launch passed after developer trust.
+Simulator startup/package checks pass. Live glucose and recorded-insulin context
+reach the phone recorder, and its journal survives an app restart. A physical
+lock/unlock cycle confirmed background observations were saved automatically on
+unlock without restarting the app. Sustained background reliability and
+treatment-upload verification remain gates.
+Optional Attention delivery and Open-to-logging are implemented and installed,
+with opt-in still off. Visible OS interaction verification is pending; short
+reminders follow in roadmap M2.
+
+**Research milestone (2026-10-05):** [frozen unseen evaluation and V7 shadow
+integration](09-frozen-evaluation-and-v7-shadow-integration.md). C-v1 passed its
+pre-registered research gates on validation and holdout; neither is clinical
+qualification. V7 uses the shared engine and upstream IOB provider, with IOB
+observed separately rather than silently changing the frozen policy.
+
+**Previous research milestone (2026-10-04):** [bounded reassessment and existing
+xDrip IOB reuse](08-bounded-reassessment-and-iob-reuse.md), following the
+[insulin-aware development review](07-insulin-aware-development-review.md).
+Offline candidate comparisons now cover recorded insulin, recovery and bounded
+waiting. Use released xDrip's IOB provider rather than build a duplicate. No live
+policy or new alert delivery is enabled. V7 app integration follows comparison
+and upstream reconciliation; Simulator interaction is not required for analysis.
+
 ---
 
 ## 1. Product contract

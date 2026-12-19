@@ -20,10 +20,12 @@ public class GlucoseChartManager {
     /// - smallBolus = bolus values below the micro-bolus threshold (usually around 1.0U or less)
     /// - mediumBolus = all boluses over the micro-bolus threshold ("normal" boluses and will be shown with a label)
     /// - smallCarbs / mediumCarbs / largeCarbs / veryLargeCarbs = groups of each aproximate size to be represented by a different size chart point. The exact carb size context is given using a label
+    /// - longActingInsulin = a distinct purple circle above the glucose trace;
+    ///   it must not be rendered as a fast-insulin bolus triangle
     /// - bgCheck = blood glucose (finger) checks
     /// - scheduledBasalRates = the scheduled basal rate from the Nightscout profile
     /// - basalRates/basalRatesFill = the temp basal rates (line and fill)
-    typealias TreatmentChartPointsType = (smallBolus: [ChartPoint], mediumBolus: [ChartPoint], largeBolus: [ChartPoint], veryLargeBolus: [ChartPoint], smallCarbs: [ChartPoint], mediumCarbs: [ChartPoint], largeCarbs: [ChartPoint], veryLargeCarbs: [ChartPoint], bgChecks: [ChartPoint], scheduledBasalRates: [ChartPoint], basalRates: [ChartPoint], basalRatesFill: [ChartPoint])
+    typealias TreatmentChartPointsType = (smallBolus: [ChartPoint], mediumBolus: [ChartPoint], largeBolus: [ChartPoint], veryLargeBolus: [ChartPoint], longActingInsulin: [ChartPoint], smallCarbs: [ChartPoint], mediumCarbs: [ChartPoint], largeCarbs: [ChartPoint], veryLargeCarbs: [ChartPoint], bgChecks: [ChartPoint], scheduledBasalRates: [ChartPoint], basalRates: [ChartPoint], basalRatesFill: [ChartPoint])
     
     // MARK: - private properties
     
@@ -40,7 +42,7 @@ public class GlucoseChartManager {
     private var calibrationChartPoints = [ChartPoint]()
     
     /// treatmentChartPoints to be shown on chart
-    private var treatmentChartPoints: TreatmentChartPointsType = ([ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint]())
+    private var treatmentChartPoints: TreatmentChartPointsType = ([ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint]())
     
     /// smallBolusTreatmentChartPoints to be shown on chart
     private var smallBolusTreatmentChartPoints = [ChartPoint]()
@@ -53,6 +55,9 @@ public class GlucoseChartManager {
     
     /// veryLargeBolusTreatmentChartPoints to be shown on chart
     private var veryLargeBolusTreatmentChartPoints = [ChartPoint]()
+
+    /// Long-acting insulin is shown separately from fast insulin.
+    private var longActingInsulinTreatmentChartPoints = [ChartPoint]()
     
     /// smallCarbsTreatmentChartPoints to be shown on chart
     private var smallCarbsTreatmentChartPoints = [ChartPoint]()
@@ -364,6 +369,7 @@ public class GlucoseChartManager {
                 self.treatmentChartPoints.mediumBolus = treatmentChartPoints.mediumBolus
                 self.treatmentChartPoints.largeBolus = treatmentChartPoints.largeBolus
                 self.treatmentChartPoints.veryLargeBolus = treatmentChartPoints.veryLargeBolus
+                self.treatmentChartPoints.longActingInsulin = treatmentChartPoints.longActingInsulin
                 
                 self.treatmentChartPoints.smallCarbs = treatmentChartPoints.smallCarbs
                 self.treatmentChartPoints.mediumCarbs = treatmentChartPoints.mediumCarbs
@@ -398,6 +404,7 @@ public class GlucoseChartManager {
                 self.mediumBolusTreatmentChartPoints = self.treatmentChartPoints.mediumBolus
                 self.largeBolusTreatmentChartPoints = self.treatmentChartPoints.largeBolus
                 self.veryLargeBolusTreatmentChartPoints = self.treatmentChartPoints.veryLargeBolus
+                self.longActingInsulinTreatmentChartPoints = self.treatmentChartPoints.longActingInsulin
                 
                 // assign the carbs treatment chart points
                 self.smallCarbsTreatmentChartPoints = self.treatmentChartPoints.smallCarbs
@@ -842,6 +849,10 @@ public class GlucoseChartManager {
         let largeBolusTriangleLayer = ChartPointsScatterDownTrianglesLayer(xAxis: xAxisLayer.axis, yAxis: yAxisLayer.axis, chartPoints: largeBolusTreatmentChartPoints, displayDelay: 0, itemSize: CGSize(width: bolusTriangleSize * ConstantsGlucoseChart.largeBolusTreatmentScale, height: bolusTriangleSize * ConstantsGlucoseChart.bolusTriangleHeightScale * ConstantsGlucoseChart.largeBolusTreatmentScale), itemFillColor: ConstantsGlucoseChart.bolusTreatmentColor)
         
         let veryLargeBolusTriangleLayer = ChartPointsScatterDownTrianglesLayer(xAxis: xAxisLayer.axis, yAxis: yAxisLayer.axis, chartPoints: veryLargeBolusTreatmentChartPoints, displayDelay: 0, itemSize: CGSize(width: bolusTriangleSize * ConstantsGlucoseChart.veryLargeBolusTreatmentScale, height: bolusTriangleSize * ConstantsGlucoseChart.bolusTriangleHeightScale * ConstantsGlucoseChart.veryLargeBolusTreatmentScale), itemFillColor: ConstantsGlucoseChart.bolusTreatmentColor)
+
+        // Long-acting insulin is intentionally a purple circle above the trace,
+        // not a blue fast-insulin triangle below it.
+        let longActingInsulinLayer = ChartPointsScatterCirclesLayer(xAxis: xAxisLayer.axis, yAxis: yAxisLayer.axis, chartPoints: longActingInsulinTreatmentChartPoints, displayDelay: 0, itemSize: CGSize(width: glucoseCircleDiameter * ConstantsGlucoseChart.longActingInsulinTreatmentScale, height: glucoseCircleDiameter * ConstantsGlucoseChart.longActingInsulinTreatmentScale), itemFillColor: ConstantsGlucoseChart.longActingInsulinTreatmentColor, optimized: true)
         
         
         // carb circle layers
@@ -884,6 +895,8 @@ public class GlucoseChartManager {
         let largeBolusLabelsLayer = createTreatmentLabelsLayer(treatmentChartPoints: largeBolusTreatmentChartPoints, labelSeparation: largeBolusLabelSeparation, labelSeparationOffset: bolusLabelSeparationOffset, xAxisLayer: xAxisLayer, yAxisLayer: yAxisLayer, treatmentType: TreatmentType.Insulin, treatmentLabelFontSize: treatmentLabelFontSize, showLabelBelow: true, y: innerFrame.origin.y, height: innerFrame.size.height)
         
         let veryLargeBolusLabelsLayer = createTreatmentLabelsLayer(treatmentChartPoints: veryLargeBolusTreatmentChartPoints, labelSeparation: veryLargeBolusLabelSeparation, labelSeparationOffset: bolusLabelSeparationOffset, xAxisLayer: xAxisLayer, yAxisLayer: yAxisLayer, treatmentType: TreatmentType.Insulin, treatmentLabelFontSize: treatmentLabelFontSize, showLabelBelow: true, y: innerFrame.origin.y, height: innerFrame.size.height)
+
+        let longActingInsulinLabelsLayer = createTreatmentLabelsLayer(treatmentChartPoints: longActingInsulinTreatmentChartPoints, labelSeparation: mediumCarbsLabelSeparation, labelSeparationOffset: carbsLabelSeparationOffset, xAxisLayer: xAxisLayer, yAxisLayer: yAxisLayer, treatmentType: TreatmentType.LongActingInsulin, treatmentLabelFontSize: treatmentLabelFontSize, showLabelBelow: false, y: innerFrame.origin.y, height: innerFrame.size.height)
         
         
         //let smallCarbsLabelsLayer = createTreatmentLabelsLayer(treatmentChartPoints: smallCarbsTreatmentChartPoints, labelSeparation: smallCarbsLabelSeparation, labelSeparationOffset: carbsLabelSeparationOffset, xAxisLayer: xAxisLayer, yAxisLayer: yAxisLayer, treatmentType: TreatmentType.Carbs, treatmentLabelFontSize: treatmentLabelFontSize, showLabelBelow: false, y: innerFrame.origin.y, height: innerFrame.size.height)
@@ -937,6 +950,8 @@ public class GlucoseChartManager {
                 mediumBolusTriangleLayer,
                 largeBolusTriangleLayer,
                 veryLargeBolusTriangleLayer,
+                // long-acting insulin marker
+                longActingInsulinLayer,
             ]
             
             layers.append(contentsOf: layersTreatments)
@@ -964,6 +979,8 @@ public class GlucoseChartManager {
                 mediumCarbsLabelsLayer,
                 largeCarbsLabelsLayer,
                 veryLargeCarbsLabelsLayer,
+                // long-acting insulin label
+                longActingInsulinLabelsLayer,
                 // bolus treatment label layers
                 mediumBolusLabelsLayer,
                 largeBolusLabelsLayer,
@@ -1139,7 +1156,7 @@ public class GlucoseChartManager {
     ///     - bgReadingsAccessor : bg readings accessor object
     ///     - managedObjectContext : the ManagedObjectContext to use
     /// - returns: a tuple with chart point arrays for each classification of treatment type + size
-    private func getTreatmentChartPoints(startDate: Date, endDate: Date, treatmentEntryAccessor: TreatmentEntryAccessor, bgReadingsAccessor: BgReadingsAccessor, on managedObjectContext: NSManagedObjectContext) -> ([ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint]) {
+    private func getTreatmentChartPoints(startDate: Date, endDate: Date, treatmentEntryAccessor: TreatmentEntryAccessor, bgReadingsAccessor: BgReadingsAccessor, on managedObjectContext: NSManagedObjectContext) -> ([ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint], [ChartPoint]) {
         
         func treatmentSeparationOffset(maximumValueInGlucoseChartPointsInMgDl: Double) -> Double {
             let defaultOffsetTreatmentPositionFromBgMarker = ConstantsGlucoseChart.defaultOffsetTreatmentPositionFromBgMarker
@@ -1219,6 +1236,7 @@ public class GlucoseChartManager {
         var mediumBolusTreatmentChartPoints = [ChartPoint]()
         var largeBolusTreatmentChartPoints = [ChartPoint]()
         var veryLargeBolusTreatmentChartPoints = [ChartPoint]()
+        var longActingInsulinTreatmentChartPoints = [ChartPoint]()
         
         var smallCarbsTreatmentChartPoints = [ChartPoint]()
         var mediumCarbsTreatmentChartPoints = [ChartPoint]()
@@ -1240,6 +1258,7 @@ public class GlucoseChartManager {
                 
                 // Filter the treatments by treatmentType.
                 let insulinTreatments = treatmentEntries.filter { $0.treatmentType == .Insulin }
+                let longActingInsulinTreatments = treatmentEntries.filter { $0.treatmentType == .LongActingInsulin }
                 let carbsTreatments = treatmentEntries.filter { $0.treatmentType == .Carbs }
                 let bgCheckTreatments = treatmentEntries.filter { $0.treatmentType == .BgCheck }
                 // for the basal rate changes, we need to have the oldest one first and work forward so let's reverse the order
@@ -1273,6 +1292,17 @@ public class GlucoseChartManager {
                     } else {
                         veryLargeBolusTreatmentChartPoints.append(chartPoint)
                     }
+                }
+
+                // *****************************************
+                // ***** long-acting insulin treatments *****
+                // *****************************************
+                // Use the same local positioning approach as carbs, but render
+                // a separate symbol and label so it cannot look like a bolus.
+                let longActingYValues = calculateClosestYAxisValues(treatments: longActingInsulinTreatments, bgReadings: bgReadings)
+                for (index, longActingInsulin) in longActingInsulinTreatments.enumerated() {
+                    let calculatedYAxisValue = longActingYValues[index] + treatmentSeparationOffset(maximumValueInGlucoseChartPointsInMgDl: maximumValueInGlucoseChartPointsInMgDl)
+                    longActingInsulinTreatmentChartPoints.append(ChartPoint(treatmentEntry: longActingInsulin, formatter: data().chartPointDateFormatter, newYAxisValue: calculatedYAxisValue))
                 }
                 
                 
@@ -1522,7 +1552,7 @@ public class GlucoseChartManager {
         
         
         // return all treatment arrays based upon treatment type and size (as defined by the threshold values)
-        return (smallBolusTreatmentChartPoints, mediumBolusTreatmentChartPoints, largeBolusTreatmentChartPoints, veryLargeBolusTreatmentChartPoints, smallCarbsTreatmentChartPoints, mediumCarbsTreatmentChartPoints, largeCarbsTreatmentChartPoints, veryLargeCarbsTreatmentChartPoints, bgCheckTreatmentChartPoints, scheduledBasalRateTreatmentChartPoints, basalRateTreatmentChartPoints, basalRateFillTreatmentChartPoints)
+        return (smallBolusTreatmentChartPoints, mediumBolusTreatmentChartPoints, largeBolusTreatmentChartPoints, veryLargeBolusTreatmentChartPoints, longActingInsulinTreatmentChartPoints, smallCarbsTreatmentChartPoints, mediumCarbsTreatmentChartPoints, largeCarbsTreatmentChartPoints, veryLargeCarbsTreatmentChartPoints, bgCheckTreatmentChartPoints, scheduledBasalRateTreatmentChartPoints, basalRateTreatmentChartPoints, basalRateFillTreatmentChartPoints)
         
     }
     
@@ -1722,7 +1752,8 @@ public class GlucoseChartManager {
             // format the label with the correct value, decimal places, unit and also the position and font size/color/weight
             let formatted = labelFormatter.string(from: NSNumber(value: originalTreatmentValue)) ?? String(originalTreatmentValue)
             
-            label.text = " \(formatted + treatmentType.unit()) "
+            let markerPrefix = treatmentType == .LongActingInsulin ? "L " : ""
+            label.text = " \(markerPrefix + formatted + treatmentType.unit()) "
             label.font = UIFont.systemFont(ofSize: treatmentLabelFontSize, weight: UIFont.Weight.bold)
             label.backgroundColor = ConstantsGlucoseChart.treatmentLabelBackgroundColor
             label.textColor = ConstantsGlucoseChart.treatmentLabelFontColor
@@ -1786,7 +1817,7 @@ public class GlucoseChartManager {
         stopDeceleration()
         
         glucoseChartPoints = ([ChartPoint](), [ChartPoint](), [ChartPoint](), nil, nil, nil)
-        treatmentChartPoints = ([ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint]())
+        treatmentChartPoints = ([ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint](), [ChartPoint]())
         
         calibrationChartPoints = [ChartPoint]()
         
@@ -1794,6 +1825,7 @@ public class GlucoseChartManager {
         mediumBolusTreatmentChartPoints = [ChartPoint]()
         largeBolusTreatmentChartPoints = [ChartPoint]()
         veryLargeBolusTreatmentChartPoints = [ChartPoint]()
+        longActingInsulinTreatmentChartPoints = [ChartPoint]()
         
         smallCarbsTreatmentChartPoints = [ChartPoint]()
         mediumCarbsTreatmentChartPoints = [ChartPoint]()

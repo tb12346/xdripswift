@@ -21,9 +21,15 @@ import CoreData
 	case Exercise
     case BgCheck
     case Basal
-    case SiteChange
-    case SensorStart
-    case PumpBatteryChange
+	case SiteChange
+	case SensorStart
+	case PumpBatteryChange
+    /// A manually recorded long-acting insulin injection.
+    ///
+    /// This is deliberately distinct from `.Basal`, which represents a pump
+    /// temporary basal rate and duration. Keep this case last: Core Data stores
+    /// the enum's raw Int16 value.
+    case LongActingInsulin
 	
 	/// String representation.
 	public func asString() -> String {
@@ -44,6 +50,8 @@ import CoreData
             return Texts_TreatmentsView.sensorStart
         case .PumpBatteryChange:
             return Texts_TreatmentsView.pumpBatteryChange
+		case .LongActingInsulin:
+			return Texts_TreatmentsView.longActingInsulin
 		default:
 			return Texts_TreatmentsView.questionMark
 		}
@@ -64,6 +72,8 @@ import CoreData
             return UserDefaults.standard.bloodGlucoseUnitIsMgDl ? Texts_Common.mgdl : Texts_Common.mmol
         case .SiteChange, .SensorStart, .PumpBatteryChange:
             return ""
+		case .LongActingInsulin:
+			return Texts_TreatmentsView.insulinUnit
 		default:
 			return Texts_TreatmentsView.questionMark
 		}
@@ -71,7 +81,10 @@ import CoreData
     
     /// returns "-insulin", "-carbs", "-exercise", according to treatment type
     public func idExtension() -> String {
-        
+        if self == .LongActingInsulin {
+            return "-long-acting-insulin"
+        }
+
         return "-" + self.nightscoutFieldname()
         
     }
@@ -89,6 +102,8 @@ import CoreData
             return "glucose"
         case .Basal:
             return "rate"
+		case .LongActingInsulin:
+			return "long-acting-insulin"
         default:
             return ""
         }
@@ -189,6 +204,9 @@ public class TreatmentEntry: NSManagedObject, Comparable {
             dict["eventType"] = "Sensor Start" // maybe overwritten in next statement
         case .PumpBatteryChange:
             dict["eventType"] = "Pump Battery Change" // maybe overwritten in next statement
+		case .LongActingInsulin:
+			dict["eventType"] = "Long Acting Insulin"
+			dict["insulin"] = self.value
 		default:
 			break
 		}
@@ -210,5 +228,4 @@ public func < (lhs: TreatmentEntry, rhs: TreatmentEntry) -> Bool {
     return lhs.date < rhs.date
     
 }
-
 

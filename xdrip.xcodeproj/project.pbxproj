@@ -7,6 +7,22 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0A7E00112F00000100000001 /* AttentionEpisodeReducerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00102F00000100000001 /* AttentionEpisodeReducerTests.swift */; };
+		0A7E00012F00000100000001 /* AttentionPrototypeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00022F00000100000001 /* AttentionPrototypeView.swift */; };
+		0A7E00042F00000100000001 /* AttentionContextStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00052F00000100000001 /* AttentionContextStore.swift */; };
+		0A7E00062F00000100000001 /* AteQuickLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00072F00000100000001 /* AteQuickLogView.swift */; };
+		0A7E000B2F00000100000001 /* AttentionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E000C2F00000100000001 /* AttentionEngine.swift */; };
+		0A7E00312F00000100000001 /* AttentionEngineObservationAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00302F00000100000001 /* AttentionEngineObservationAdapter.swift */; };
+		0A7E00332F00000100000001 /* AttentionHistoricalReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00322F00000100000001 /* AttentionHistoricalReplay.swift */; };
+		0A7E00352F00000100000001 /* AttentionShadowHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00342F00000100000001 /* AttentionShadowHistoryStore.swift */; };
+		0A7E00372F00000100000001 /* AttentionCandidatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00362F00000100000001 /* AttentionCandidatePolicy.swift */; };
+		0A7E00392F00000100000001 /* AttentionAuthoredScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00382F00000100000001 /* AttentionAuthoredScenarios.swift */; };
+		0A7E003B2F00000100000001 /* AttentionNightscoutConnectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E003A2F00000100000001 /* AttentionNightscoutConnectionStore.swift */; };
+		0A7E000D2F00000100000001 /* AttentionEngineDebugView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E000E2F00000100000001 /* AttentionEngineDebugView.swift */; };
+		0A7E000A2F00000100000001 /* ExerciseActivityBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00092F00000100000001 /* ExerciseActivityBarView.swift */; };
+		0A7E00252F00000100000001 /* AttentionContextEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00222F00000100000001 /* AttentionContextEvent.swift */; };
+		0A7E00262F00000100000001 /* AttentionContextRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00232F00000100000001 /* AttentionContextRepository.swift */; };
+		0A7E00272F00000100000001 /* AttentionContextService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7E00242F00000100000001 /* AttentionContextService.swift */; };
 		47037B8E2C072346000BD6BD /* ConstantsAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F88EC279260120C000DF0EAF /* ConstantsAlerts.swift */; };
 		47037B8F2C072973000BD6BD /* ConstantsAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F88EC279260120C000DF0EAF /* ConstantsAlerts.swift */; };
 		47037B902C072974000BD6BD /* ConstantsAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F88EC279260120C000DF0EAF /* ConstantsAlerts.swift */; };
@@ -714,6 +730,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		0A7E00202F00000100000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F8AC425221ADEBD60078C348 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F8AC425921ADEBD60078C348;
+			remoteInfo = xdrip;
+		};
 		4716A4FC2B406C3F00419052 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = F8AC425221ADEBD60078C348 /* Project object */;
@@ -793,6 +816,23 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0A7E00102F00000100000001 /* AttentionEpisodeReducerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionEpisodeReducerTests.swift; sourceTree = "<group>"; };
+		0A7E00122F00000100000001 /* xdripTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = xdripTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A7E00022F00000100000001 /* AttentionPrototypeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionPrototypeView.swift; sourceTree = "<group>"; };
+		0A7E00052F00000100000001 /* AttentionContextStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionContextStore.swift; sourceTree = "<group>"; };
+		0A7E00072F00000100000001 /* AteQuickLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AteQuickLogView.swift; sourceTree = "<group>"; };
+		0A7E000C2F00000100000001 /* AttentionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionEngine.swift; sourceTree = "<group>"; };
+		0A7E00302F00000100000001 /* AttentionEngineObservationAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionEngineObservationAdapter.swift; sourceTree = "<group>"; };
+		0A7E00322F00000100000001 /* AttentionHistoricalReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionHistoricalReplay.swift; sourceTree = "<group>"; };
+		0A7E00342F00000100000001 /* AttentionShadowHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionShadowHistoryStore.swift; sourceTree = "<group>"; };
+		0A7E00362F00000100000001 /* AttentionCandidatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionCandidatePolicy.swift; sourceTree = "<group>"; };
+		0A7E00382F00000100000001 /* AttentionAuthoredScenarios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionAuthoredScenarios.swift; sourceTree = "<group>"; };
+		0A7E003A2F00000100000001 /* AttentionNightscoutConnectionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionNightscoutConnectionStore.swift; sourceTree = "<group>"; };
+		0A7E000E2F00000100000001 /* AttentionEngineDebugView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionEngineDebugView.swift; sourceTree = "<group>"; };
+		0A7E00092F00000100000001 /* ExerciseActivityBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseActivityBarView.swift; sourceTree = "<group>"; };
+		0A7E00222F00000100000001 /* AttentionContextEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionContextEvent.swift; sourceTree = "<group>"; };
+		0A7E00232F00000100000001 /* AttentionContextRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionContextRepository.swift; sourceTree = "<group>"; };
+		0A7E00242F00000100000001 /* AttentionContextService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionContextService.swift; sourceTree = "<group>"; };
 		198D44C4260A3A3300A2B4A2 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/Alerts.strings; sourceTree = "<group>"; };
 		198D44C5260A3A3300A2B4A2 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/AlertTypesSettingsView.strings; sourceTree = "<group>"; };
 		198D44C6260A3A3300A2B4A2 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/BluetoothPeripheralsView.strings; sourceTree = "<group>"; };
@@ -2561,6 +2601,8 @@
 		F866974D2867A94D00025441 /* SwiftUIViews */ = {
 			isa = PBXGroup;
 			children = (
+				0A7E00082F00000100000001 /* AttentionContext */,
+				0A7E00032F00000100000001 /* AttentionPrototype */,
 				47E3BEC62CD780D900B794A0 /* AIDStatusView.swift */,
 				47D9BC942A78498500AB85B2 /* BgReadingsDetailView.swift */,
 				47228B142996BDD2008725DB /* BgReadingsView.swift */,
@@ -2570,6 +2612,51 @@
 				F866974E2867A97000025441 /* Settings */,
 			);
 			path = SwiftUIViews;
+			sourceTree = "<group>";
+		};
+		0A7E00032F00000100000001 /* AttentionPrototype */ = {
+			isa = PBXGroup;
+			children = (
+				0A7E00022F00000100000001 /* AttentionPrototypeView.swift */,
+			);
+			path = AttentionPrototype;
+			sourceTree = "<group>";
+		};
+		0A7E00082F00000100000001 /* AttentionContext */ = {
+			isa = PBXGroup;
+			children = (
+				0A7E00282F00000100000001 /* Domain */,
+				0A7E00292F00000100000001 /* Application */,
+				0A7E00052F00000100000001 /* AttentionContextStore.swift */,
+				0A7E00072F00000100000001 /* AteQuickLogView.swift */,
+				0A7E00092F00000100000001 /* ExerciseActivityBarView.swift */,
+				0A7E000C2F00000100000001 /* AttentionEngine.swift */,
+				0A7E00302F00000100000001 /* AttentionEngineObservationAdapter.swift */,
+				0A7E00322F00000100000001 /* AttentionHistoricalReplay.swift */,
+				0A7E00342F00000100000001 /* AttentionShadowHistoryStore.swift */,
+				0A7E00362F00000100000001 /* AttentionCandidatePolicy.swift */,
+				0A7E00382F00000100000001 /* AttentionAuthoredScenarios.swift */,
+				0A7E003A2F00000100000001 /* AttentionNightscoutConnectionStore.swift */,
+				0A7E000E2F00000100000001 /* AttentionEngineDebugView.swift */,
+			);
+			path = AttentionContext;
+			sourceTree = "<group>";
+		};
+		0A7E00282F00000100000001 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				0A7E00222F00000100000001 /* AttentionContextEvent.swift */,
+				0A7E00232F00000100000001 /* AttentionContextRepository.swift */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		0A7E00292F00000100000001 /* Application */ = {
+			isa = PBXGroup;
+			children = (
+				0A7E00242F00000100000001 /* AttentionContextService.swift */,
+			);
+			path = Application;
 			sourceTree = "<group>";
 		};
 		F866974E2867A97000025441 /* Settings */ = {
@@ -2614,6 +2701,7 @@
 				666E283926F7E54C00ACE4DF /* Version.xcconfig */,
 				666E283826F7E54C00ACE4DF /* xDrip.xcconfig */,
 				F8AC425C21ADEBD60078C348 /* xDrip */,
+				0A7E00132F00000100000001 /* xdripTests */,
 				4716A4F22B406C3D00419052 /* xDrip Widget */,
 				47A6ABE02B790CC60047A4BA /* xDrip Watch App */,
 				479359882B88B95A007D3CEE /* xDrip Watch Complication */,
@@ -2633,8 +2721,17 @@
 				47A6ABDF2B790CC60047A4BA /* xDrip Watch App.app */,
 				479359852B88B95A007D3CEE /* xDrip Watch Complication Extension.appex */,
 				47CD64122BE9506C002BDA68 /* xDrip Notification Context Extension.appex */,
+				0A7E00122F00000100000001 /* xdripTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		0A7E00132F00000100000001 /* xdripTests */ = {
+			isa = PBXGroup;
+			children = (
+				0A7E00102F00000100000001 /* AttentionEpisodeReducerTests.swift */,
+			);
+			path = xdripTests;
 			sourceTree = "<group>";
 		};
 		F8AC425C21ADEBD60078C348 /* xDrip */ = {
@@ -3650,6 +3747,22 @@
 			productReference = F8AC425A21ADEBD60078C348 /* xdrip.app */;
 			productType = "com.apple.product-type.application";
 		};
+		0A7E00142F00000100000001 /* xdripTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0A7E00172F00000100000001 /* Build configuration list for PBXNativeTarget "xdripTests" */;
+			buildPhases = (
+				0A7E00152F00000100000001 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0A7E00212F00000100000001 /* PBXTargetDependency */,
+			);
+			name = xdripTests;
+			productName = xdripTests;
+			productReference = 0A7E00122F00000100000001 /* xdripTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -3662,6 +3775,10 @@
 				LastUpgradeCheck = 2610;
 				ORGANIZATIONNAME = "Johan Degraeve";
 				TargetAttributes = {
+					0A7E00142F00000100000001 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = F8AC425921ADEBD60078C348;
+					};
 					4716A4EC2B406C3D00419052 = {
 						CreatedOnToolsVersion = 15.1;
 					};
@@ -3725,6 +3842,7 @@
 			projectRoot = "";
 			targets = (
 				F8AC425921ADEBD60078C348 /* xdrip */,
+				0A7E00142F00000100000001 /* xdripTests */,
 				4716A4EC2B406C3D00419052 /* xDrip Widget Extension */,
 				47A6ABDE2B790CC60047A4BA /* xDrip Watch App */,
 				479359842B88B95A007D3CEE /* xDrip Watch Complication Extension */,
@@ -3938,6 +4056,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0A7E00152F00000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A7E00112F00000100000001 /* AttentionEpisodeReducerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4716A4E92B406C3D00419052 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -4092,6 +4218,21 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0A7E00252F00000100000001 /* AttentionContextEvent.swift in Sources */,
+				0A7E00262F00000100000001 /* AttentionContextRepository.swift in Sources */,
+				0A7E00272F00000100000001 /* AttentionContextService.swift in Sources */,
+				0A7E00012F00000100000001 /* AttentionPrototypeView.swift in Sources */,
+				0A7E00042F00000100000001 /* AttentionContextStore.swift in Sources */,
+				0A7E00062F00000100000001 /* AteQuickLogView.swift in Sources */,
+				0A7E000B2F00000100000001 /* AttentionEngine.swift in Sources */,
+				0A7E00312F00000100000001 /* AttentionEngineObservationAdapter.swift in Sources */,
+				0A7E00332F00000100000001 /* AttentionHistoricalReplay.swift in Sources */,
+				0A7E00352F00000100000001 /* AttentionShadowHistoryStore.swift in Sources */,
+				0A7E00372F00000100000001 /* AttentionCandidatePolicy.swift in Sources */,
+				0A7E00392F00000100000001 /* AttentionAuthoredScenarios.swift in Sources */,
+				0A7E003B2F00000100000001 /* AttentionNightscoutConnectionStore.swift in Sources */,
+				0A7E000D2F00000100000001 /* AttentionEngineDebugView.swift in Sources */,
+				0A7E000A2F00000100000001 /* ExerciseActivityBarView.swift in Sources */,
 				F8BDD450221CAA64006EAB84 /* TextsCommon.swift in Sources */,
 				F8EE3EA72B6833FA00B27B96 /* Libre3HeartBeatBluetoothPeripheralViewModel.swift in Sources */,
 				47B136DD2BCA9151001E7ED3 /* ConstantsContactImage.swift in Sources */,
@@ -4496,6 +4637,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		0A7E00212F00000100000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F8AC425921ADEBD60078C348 /* xdrip */;
+			targetProxy = 0A7E00202F00000100000001 /* PBXContainerItemProxy */;
+		};
 		4716A4FD2B406C3F00419052 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 4716A4EC2B406C3D00419052 /* xDrip Widget Extension */;
@@ -5103,6 +5249,44 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		0A7E00182F00000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MAIN_APP_BUNDLE_IDENTIFIER).xdripTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/xdrip.app/xdrip";
+			};
+			name = Debug;
+		};
+		0A7E00192F00000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MAIN_APP_BUNDLE_IDENTIFIER).xdripTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/xdrip.app/xdrip";
+			};
+			name = Release;
+		};
 		4716A4FF2B406C3F00419052 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -5452,15 +5636,12 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				OBJROOT = "";
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
-				SHARED_PRECOMPS_DIR = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_COMPILATION_MODE = singlefile;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SYMROOT = "";
 			};
 			name = Debug;
 		};
@@ -5515,13 +5696,10 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				OBJROOT = "";
 				SDKROOT = iphoneos;
-				SHARED_PRECOMPS_DIR = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SYMROOT = "";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -5586,6 +5764,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		0A7E00172F00000100000001 /* Build configuration list for PBXNativeTarget "xdripTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A7E00182F00000100000001 /* Debug */,
+				0A7E00192F00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		4716A5012B406C3F00419052 /* Build configuration list for PBXNativeTarget "xDrip Widget Extension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

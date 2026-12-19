@@ -26,7 +26,7 @@ Do not nag with a required question such as “Did you take insulin?”. `Log in
 
 `Add details` may expose:
 
-- meal size: Small / Medium / Large;
+- coarse carbohydrate amount: Small / Medium / Large;
 - free-text meal description/note;
 - time correction/backdating.
 
@@ -43,7 +43,7 @@ Quick relative choices are preferred before a full time picker, e.g. Now / 15m a
 ## Semantics and trust
 
 - `Ate` means approximately “I ate at this time.”
-- Meal size is coarse subjective context.
+- Carb size is coarse subjective context, not a numeric carbohydrate claim.
 - Free-text description may support historical interpretation or later personalisation, but deterministic core safety behaviour must not depend on extracting precise carbohydrate truth from it.
 - `Ate` does not imply a carb amount, insulin action, or adequate treatment.
 
@@ -52,6 +52,10 @@ Quick relative choices are preferred before a full time picker, e.g. Now / 15m a
 `Ate` should not occupy a primary reactive Attention-notification action slot in MVP. It is primarily a proactive quick action/widget/control.
 
 If a future need emerges for logging an omitted meal from an alert, that can live behind a secondary `More…` path without burdening the default notification UI.
+
+## Active exercise visibility
+
+While an exercise is explicitly marked active, show a compact persistent in-app status bar across the main tabs. It shows elapsed time and provides an explicit **End** action. The bar may move between the top and bottom screen positions so it does not obscure the user’s current task. This is local user-entered context only: it does not create insulin advice, alter glucose alerts, or imply that the logged exercise is complete until the user explicitly ends it.
 
 ## Repeated meals and corrections
 

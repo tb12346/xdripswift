@@ -2,6 +2,28 @@ import Foundation
 import UIKit
 import ActivityKit
 
+/// The user's declared fast-acting insulin product. This is descriptive
+/// context only; it never supplies a dose or changes safety behaviour.
+public enum FastInsulinProduct: String, CaseIterable {
+    case notSet = "Not set"
+    case fiasp = "Fiasp"
+    case novoRapid = "NovoRapid"
+    case humalog = "Humalog"
+    case lyumjev = "Lyumjev"
+    case apidra = "Apidra"
+}
+
+public struct FastInsulinProductChange: Codable {
+    public let product: String
+    public let changedAt: Date
+}
+
+public struct FastInsulinProductDose: Codable {
+    public let product: String
+    public let amount: Double
+    public let date: Date
+}
+
 extension UserDefaults {
     
     /// shared user defaults
@@ -238,6 +260,11 @@ extension UserDefaults {
         
         /// Nightscout deviceStatus update flag
         case nightscoutDeviceStatusWasUpdated = "nightscoutDeviceStatusWasUpdated"
+
+        /// Declared fast-insulin product and its local audit history.
+        case fastInsulinProduct = "fastInsulinProduct"
+        case fastInsulinProductHistory = "fastInsulinProductHistory"
+        case fastInsulinProductDoseHistory = "fastInsulinProductDoseHistory"
         
         // Dexcom Share
         
@@ -505,6 +532,41 @@ extension UserDefaults {
         set {
             set(!newValue, forKey: Key.translateOnlineHelp.rawValue)
         }
+    }
+
+    var fastInsulinProduct: FastInsulinProduct {
+        get {
+            FastInsulinProduct(rawValue: string(forKey: Key.fastInsulinProduct.rawValue) ?? "") ?? .notSet
+        }
+        set {
+            guard newValue != fastInsulinProduct else { return }
+            set(newValue.rawValue, forKey: Key.fastInsulinProduct.rawValue)
+
+            var history = fastInsulinProductHistory
+            history.append(FastInsulinProductChange(product: newValue.rawValue, changedAt: .now))
+            if let data = try? JSONEncoder().encode(history) {
+                set(data, forKey: Key.fastInsulinProductHistory.rawValue)
+            }
+        }
+    }
+
+    var fastInsulinProductHistory: [FastInsulinProductChange] {
+        guard let data = data(forKey: Key.fastInsulinProductHistory.rawValue) else { return [] }
+        return (try? JSONDecoder().decode([FastInsulinProductChange].self, from: data)) ?? []
+    }
+
+    func recordFastInsulinProductDose(amount: Double, at date: Date) {
+        guard amount > 0, fastInsulinProduct != .notSet else { return }
+        var history = fastInsulinProductDoseHistory
+        history.append(FastInsulinProductDose(product: fastInsulinProduct.rawValue, amount: amount, date: date))
+        if let data = try? JSONEncoder().encode(history) {
+            set(data, forKey: Key.fastInsulinProductDoseHistory.rawValue)
+        }
+    }
+
+    var fastInsulinProductDoseHistory: [FastInsulinProductDose] {
+        guard let data = data(forKey: Key.fastInsulinProductDoseHistory.rawValue) else { return [] }
+        return (try? JSONDecoder().decode([FastInsulinProductDose].self, from: data)) ?? []
     }
     
     // MARK: Data Source
@@ -2715,5 +2777,3 @@ extension UserDefaults {
         }
     }
 }
-
-

@@ -21,10 +21,24 @@ final class RootViewController: UIViewController, ObservableObject {
     // ***** Toolbar *****
     // *******************
     @IBOutlet weak var toolbarOutlet: UIToolbar!
+
+    private var attentionQuickActionsInstalled = false
+    private var snoozeShortcutButton: UIButton?
+    private var exerciseActivityBar: ExerciseActivityBarView?
+    private var exerciseActivityBarPositionConstraint: NSLayoutConstraint?
+    private var exerciseActivityBarTimer: Timer?
+    private var isShowingExerciseCompletion = false
+    // Storyboard toolbar outlets are weak. Keep shortcuts which move into More
+    // alive after replacing the toolbar's item list.
+    private var retainedHomeToolbarItems: [UIBarButtonItem] = []
     
     @IBOutlet weak var preSnoozeToolbarButtonOutlet: UIBarButtonItem!
     @IBAction func preSnoozeToolbarButtonAction(_ sender: UIBarButtonItem) {
         // opens the SnoozeViewController, see storyboard
+    }
+
+    @objc private func snoozeShortcutTapped() {
+        performSegue(withIdentifier: "RootViewToSnoozeView", sender: self)
     }
     
     @IBOutlet weak var bgReadingsToolbarButtonOutlet: UIBarButtonItem!
@@ -422,7 +436,8 @@ final class RootViewController: UIViewController, ObservableObject {
     }
     
     @IBSegueAction func segueToShowHideItemsView(_ coder: NSCoder) -> UIViewController? {
-        return UIHostingController(coder: coder, rootView: ShowHideItemsView())
+        let dataSource = coreDataManager.map(AttentionEngineObservationDataSource.init)
+        return UIHostingController(coder: coder, rootView: ShowHideItemsView(attentionEngineDataSource: dataSource))
     }
     
     @IBSegueAction func segueToAIDStatusView(_ coder: NSCoder) -> UIViewController? {
@@ -690,10 +705,29 @@ final class RootViewController: UIViewController, ObservableObject {
         self.updateSnoozeStatus()
         
         IntentDonationManager.shared.donate(intent: GlucoseIntent())
+
+        installExerciseActivityBarIfNeeded()
+        refreshExerciseActivityBar()
     }
     
     override func viewDidLoad() {
         super.viewDidLoad()
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(attentionContextDidChange),
+            name: .attentionContextDidChange,
+            object: nil
+        )
+
+        #if DEBUG
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(openAttentionPrototypeInsulinEntry),
+            name: .attentionPrototypeOpenInsulinTreatment,
+            object: nil
+        )
+        #endif
         
         // Run a quick check to see if the currently stored followerDataSourceType is now on the ignore list
         // if so, then reset back to Nightscout. This is unlikely to ever happen, but it *is* possible.
@@ -867,6 +901,9 @@ final class RootViewController: UIViewController, ObservableObject {
         
         // Setup View
         setupView()
+        // The custom toolbar replaces storyboard items. Do that only after
+        // setupView has initialized every weak storyboard outlet it needs.
+        installAttentionQuickActions()
         
         // observe setting changes
         // changing from follower to master or vice versa
@@ -1078,6 +1115,195 @@ final class RootViewController: UIViewController, ObservableObject {
         })
         
     }
+
+    // MARK: - Active exercise status
+
+    private func installExerciseActivityBarIfNeeded() {
+        guard exerciseActivityBar == nil, let tabBarView = tabBarController?.view else { return }
+
+        let bar = ExerciseActivityBarView()
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.isHidden = true
+        bar.onEnd = { [weak self] in
+            guard let self, let active = AttentionContextService.shared.activeExercise() else { return }
+            self.isShowingExerciseCompletion = true
+            bar.showLoggedCompletion()
+            AttentionContextService.shared.endExercise(id: active.id, type: active.exerciseType)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { [weak self, weak bar] in
+                guard let self, let bar else { return }
+                UIView.animate(withDuration: 0.25, animations: {
+                    bar.alpha = 0
+                }, completion: { _ in
+                    bar.alpha = 1
+                    self.isShowingExerciseCompletion = false
+                    self.refreshExerciseActivityBar()
+                })
+            }
+        }
+        bar.onPlacementChange = { [weak self] placement in
+            self?.setExerciseActivityBarPlacement(placement, animated: true)
+        }
+        tabBarView.addSubview(bar)
+        NSLayoutConstraint.activate([
+            bar.leadingAnchor.constraint(equalTo: tabBarView.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            bar.trailingAnchor.constraint(equalTo: tabBarView.safeAreaLayoutGuide.trailingAnchor, constant: -12)
+        ])
+        exerciseActivityBar = bar
+        setExerciseActivityBarPlacement(.bottom, animated: false)
+    }
+
+    private func setExerciseActivityBarPlacement(_ placement: ExerciseActivityBarView.Placement, animated: Bool) {
+        guard let bar = exerciseActivityBar, let tabBarView = tabBarController?.view else { return }
+        exerciseActivityBarPositionConstraint?.isActive = false
+        switch placement {
+        case .top:
+            exerciseActivityBarPositionConstraint = bar.topAnchor.constraint(equalTo: tabBarView.safeAreaLayoutGuide.topAnchor, constant: 10)
+        case .bottom:
+            exerciseActivityBarPositionConstraint = bar.bottomAnchor.constraint(equalTo: tabBarView.safeAreaLayoutGuide.bottomAnchor, constant: -10)
+        }
+        exerciseActivityBarPositionConstraint?.isActive = true
+        let updates = { tabBarView.layoutIfNeeded() }
+        if animated {
+            UIView.animate(withDuration: 0.22, animations: updates)
+        } else {
+            updates()
+        }
+    }
+
+    @objc private func attentionContextDidChange() {
+        DispatchQueue.main.async { [weak self] in
+            self?.installExerciseActivityBarIfNeeded()
+            self?.refreshExerciseActivityBar()
+        }
+    }
+
+    @objc private func refreshExerciseActivityBar() {
+        guard let bar = exerciseActivityBar else { return }
+        guard !isShowingExerciseCompletion else { return }
+        if let active = AttentionContextService.shared.activeExercise() {
+            bar.update(exercise: active)
+            bar.isHidden = false
+            if exerciseActivityBarTimer == nil {
+                exerciseActivityBarTimer = Timer.scheduledTimer(
+                    timeInterval: 1,
+                    target: self,
+                    selector: #selector(refreshExerciseActivityBar),
+                    userInfo: nil,
+                    repeats: true
+                )
+            }
+        } else {
+            bar.isHidden = true
+            exerciseActivityBarTimer?.invalidate()
+            exerciseActivityBarTimer = nil
+        }
+    }
+
+    // MARK: - attention quick actions
+
+    private func installAttentionQuickActions() {
+        guard !attentionQuickActionsInstalled else { return }
+        attentionQuickActionsInstalled = true
+
+        retainedHomeToolbarItems = [
+            preSnoozeToolbarButtonOutlet,
+            bgReadingsToolbarButtonOutlet,
+            sensorToolbarButtonOutlet,
+            showHideItemsToolbarButtonOutlet
+        ]
+
+        let newTreatment = makeHomeShortcutButton(
+            image: "plus.circle",
+            accessibilityLabel: "New treatment",
+            action: #selector(quickTreatmentTapped),
+            symbolPointSize: 24
+        )
+        let snooze = makeHomeShortcutButton(
+            image: "speaker.wave.2",
+            accessibilityLabel: "Snooze alerts",
+            action: #selector(snoozeShortcutTapped),
+            symbolPointSize: 28
+        )
+        snoozeShortcutButton = snooze.customView as? UIButton
+
+        let more = UIBarButtonItem(
+            image: UIImage(systemName: "ellipsis.circle"),
+            style: .plain,
+            target: self,
+            action: #selector(homeMoreTapped)
+        )
+        more.accessibilityLabel = "More Home actions"
+
+        // Keep one clearly labelled entry into the full treatment form rather
+        // than competing food and insulin shortcuts on the Home toolbar.
+        // Keep the two most time-sensitive thumb actions together at the
+        // right edge: Snooze immediately followed by New treatment.
+        toolbarOutlet.setItems([
+            more,
+            .flexibleSpace(),
+            calibrateToolbarButtonOutlet,
+            .flexibleSpace(),
+            screenLockToolbarButtonOutlet,
+            .flexibleSpace(),
+            snooze,
+            fixedToolbarSpace(8),
+            newTreatment
+        ], animated: false)
+    }
+
+    private func fixedToolbarSpace(_ width: CGFloat) -> UIBarButtonItem {
+        let space = UIBarButtonItem(barButtonSystemItem: .fixedSpace, target: nil, action: nil)
+        space.width = width
+        return space
+    }
+
+    /// The two right-hand shortcuts navigate immediately. Use a custom button
+    /// with no highlighted artwork so it never appears selected while the
+    /// destination screen is animating in.
+    private func makeHomeShortcutButton(image: String, accessibilityLabel: String, action: Selector, symbolPointSize: CGFloat) -> UIBarButtonItem {
+        let button = UIButton(type: .custom)
+        button.frame = CGRect(x: 0, y: 0, width: 50, height: 50)
+        let symbolConfiguration = UIImage.SymbolConfiguration(pointSize: symbolPointSize, weight: .medium)
+        button.setImage(UIImage(systemName: image, withConfiguration: symbolConfiguration), for: .normal)
+        button.tintColor = .white
+        button.isExclusiveTouch = true
+        button.accessibilityLabel = accessibilityLabel
+        button.addTarget(self, action: action, for: .touchUpInside)
+        return UIBarButtonItem(customView: button)
+    }
+
+    @objc private func quickTreatmentTapped() {
+        guard
+            let coreDataManager,
+            let tabBarController,
+            let treatmentsNavigationController = tabBarController.viewControllers?.first(where: { $0 is TreatmentsNavigationController }) as? TreatmentsNavigationController
+        else {
+            return
+        }
+
+        treatmentsNavigationController.configure(coreDataManager: coreDataManager)
+        treatmentsNavigationController.popToRootViewController(animated: false)
+        guard let treatmentsViewController = treatmentsNavigationController.topViewController as? TreatmentsViewController else {
+            return
+        }
+        present(treatmentsViewController.makeUnifiedEntryViewController(), animated: true)
+    }
+
+    @objc private func homeMoreTapped() {
+        let actions = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        actions.addAction(UIAlertAction(title: "BG Readings", style: .default) { [weak self] _ in
+            self?.showBgReadingsView()
+        })
+        actions.addAction(UIAlertAction(title: "Sensor", style: .default) { [weak self] _ in
+            self?.createAndPresentSensorButtonActionSheet()
+        })
+        actions.addAction(UIAlertAction(title: "Show/Hide", style: .default) { [weak self] _ in
+            self?.showShowHideItemsView()
+        })
+        actions.addAction(UIAlertAction(title: Texts_Common.Cancel, style: .cancel))
+        present(actions, animated: true)
+    }
+
     
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         
@@ -3288,9 +3514,16 @@ final class RootViewController: UIViewController, ObservableObject {
     
     /// show the SwiftUI showHideItemsView view via UIHostingController
     private func showShowHideItemsView() {
-        let showHideItemsViewController = UIHostingController(rootView: ShowHideItemsView())
-        
-        navigationController?.pushViewController(showHideItemsViewController, animated: true)
+        let dataSource = coreDataManager.map(AttentionEngineObservationDataSource.init)
+        let showHideItemsViewController = UIHostingController(rootView: ShowHideItemsView(attentionEngineDataSource: dataSource))
+
+        if let navigationController {
+            navigationController.pushViewController(showHideItemsViewController, animated: true)
+        } else {
+            // Home is hosted directly in the tab controller in the normal app
+            // flow. Present the DEBUG entry rather than silently doing nothing.
+            present(UINavigationController(rootViewController: showHideItemsViewController), animated: true)
+        }
     }
     
     /// show the SwiftUI Automated Insulin Devliery system info view via UIHostingController
@@ -3427,24 +3660,27 @@ final class RootViewController: UIViewController, ObservableObject {
     
     // updates the toolbar UI to show the current snooze status of the app
     private func updateSnoozeStatus() {
+        func setSnoozeIcon(_ image: UIImage?, tintColor: UIColor?) {
+            preSnoozeToolbarButtonOutlet.tintColor = tintColor
+            preSnoozeToolbarButtonOutlet.image = image
+            snoozeShortcutButton?.setImage(image, for: .normal)
+            snoozeShortcutButton?.tintColor = tintColor ?? .white
+        }
+
         if let alertManager = alertManager {
             switch alertManager.snoozeStatus() {
             case .allSnoozed:
                 // all alerts are snoozed so let's make it clear - change to red filled icon
-                preSnoozeToolbarButtonOutlet.tintColor = .red
-                preSnoozeToolbarButtonOutlet.image = UIImage(systemName: "speaker.slash.fill")
+                setSnoozeIcon(UIImage(systemName: "speaker.slash.fill"), tintColor: .red)
             case .urgent:
                 // urgent low, low or fast drop alerts are snoozed - change to red outline icon
-                preSnoozeToolbarButtonOutlet.tintColor = .red
-                preSnoozeToolbarButtonOutlet.image = UIImage(systemName: "speaker.slash")
+                setSnoozeIcon(UIImage(systemName: "speaker.slash"), tintColor: .red)
             case .notUrgent:
                 // some other alert except urgent low, low or fast drop is snoozed so let's just change the icon
-                preSnoozeToolbarButtonOutlet.tintColor = nil
-                preSnoozeToolbarButtonOutlet.image = UIImage(systemName: "speaker.slash")
+                setSnoozeIcon(UIImage(systemName: "speaker.slash"), tintColor: nil)
             default:
                 // no alerts are snoozed so show default icon/colour
-                preSnoozeToolbarButtonOutlet.tintColor = nil
-                preSnoozeToolbarButtonOutlet.image = UIImage(systemName: "speaker.wave.2")
+                setSnoozeIcon(UIImage(systemName: "speaker.wave.2"), tintColor: nil)
             }
         }
     }
@@ -3583,6 +3819,18 @@ final class RootViewController: UIViewController, ObservableObject {
         }
     }
 }
+
+#if DEBUG
+extension Notification.Name {
+    static let attentionPrototypeOpenInsulinTreatment = Notification.Name("attentionPrototypeOpenInsulinTreatment")
+}
+
+private extension RootViewController {
+    @objc func openAttentionPrototypeInsulinEntry() {
+        quickTreatmentTapped()
+    }
+}
+#endif
 
 // MARK: - conform to CGMTransmitter protocol
 

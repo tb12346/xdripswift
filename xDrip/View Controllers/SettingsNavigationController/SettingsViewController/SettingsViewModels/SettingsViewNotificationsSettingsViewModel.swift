@@ -16,9 +16,12 @@ fileprivate enum Setting:Int, CaseIterable {
     
     /// show reading in app badge
     case showReadingInAppBadge = 3
+
+    /// user-declared fast-acting insulin product
+    case fastInsulinProduct = 4
     
     /// if reading is shown in app badge, should value be multiplied with 10 yes or no
-    case multipleAppBadgeValueWith10 = 4
+    case multipleAppBadgeValueWith10 = 5
     
 }
 
@@ -117,6 +120,23 @@ class SettingsViewNotificationsSettingsViewModel: NSObject, SettingsViewModelPro
                 return .showInfoText(title: Texts_SettingsView.labelLiveActivityType, message: Texts_SettingsView.liveActivityDisabledInFollowerModeMessage, actionHandler: {})
                 
             }
+
+        case .fastInsulinProduct:
+            let products = FastInsulinProduct.allCases
+            let selectedRow = products.firstIndex(of: UserDefaults.standard.fastInsulinProduct)
+            return SettingsSelectedRowAction.selectFromList(
+                title: "Fast insulin",
+                data: products.map(\.rawValue),
+                selectedRow: selectedRow,
+                actionTitle: nil,
+                cancelTitle: nil,
+                actionHandler: { index in
+                    guard products.indices.contains(index) else { return }
+                    UserDefaults.standard.fastInsulinProduct = products[index]
+                },
+                cancelHandler: nil,
+                didSelectRowHandler: nil
+            )
         }
     }
     
@@ -155,6 +175,9 @@ class SettingsViewNotificationsSettingsViewModel: NSObject, SettingsViewModelPro
             
         case .multipleAppBadgeValueWith10:
             return Texts_SettingsView.multipleAppBadgeValueWith10
+
+        case .fastInsulinProduct:
+            return "Fast insulin"
             
         }
     }
@@ -172,6 +195,9 @@ class SettingsViewNotificationsSettingsViewModel: NSObject, SettingsViewModelPro
             
         case .liveActivityType:
             return UserDefaults.standard.isMaster || UserDefaults.standard.followerBackgroundKeepAliveType == .heartbeat ? .disclosureIndicator : .none
+
+        case .fastInsulinProduct:
+            return .disclosureIndicator
         }
     }
     
@@ -188,6 +214,9 @@ class SettingsViewNotificationsSettingsViewModel: NSObject, SettingsViewModelPro
             
         case .liveActivityType:
             return UserDefaults.standard.isMaster || UserDefaults.standard.followerBackgroundKeepAliveType == .heartbeat ? UserDefaults.standard.liveActivityType.description : Texts_SettingsView.liveActivityDisabledInFollowerMode
+
+        case .fastInsulinProduct:
+            return UserDefaults.standard.fastInsulinProduct.rawValue
         }
     }
     
@@ -211,7 +240,7 @@ class SettingsViewNotificationsSettingsViewModel: NSObject, SettingsViewModelPro
                 trace("multipleAppBadgeValueWith10 changed by user to %{public}@", log: self.log, category: ConstantsLog.categorySettingsViewNotificationsSettingsViewModel, type: .info, isOn.description)
                 UserDefaults.standard.multipleAppBadgeValueWith10 = isOn})
 
-        case .notificationInterval, .liveActivityType:
+        case .notificationInterval, .liveActivityType, .fastInsulinProduct:
             return nil
         }
     }

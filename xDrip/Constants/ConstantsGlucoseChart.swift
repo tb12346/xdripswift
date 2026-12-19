@@ -108,6 +108,12 @@ enum ConstantsGlucoseChart {
     
     /// bolus Treatment marker colour
     static let bolusTreatmentColor = UIColor.systemBlue
+
+    /// Long-acting insulin is deliberately a different chart symbol from fast
+    /// insulin: a purple circle above the glucose trace, rather than a blue
+    /// downward bolus triangle below it.
+    static let longActingInsulinTreatmentColor = UIColor.systemPurple
+    static let longActingInsulinTreatmentScale: CGFloat = 1.6
     
     static let defaultSmallBolusTreatmentThreshold: Double = 1.0
     
