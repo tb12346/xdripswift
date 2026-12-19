@@ -38,7 +38,7 @@ final class AttentionNotificationDeliveryTests: XCTestCase {
         defaults = UserDefaults(suiteName: suite)!
         transport = Transport()
         now = 100
-        delivery = AttentionNotificationDelivery(defaults: defaults, transport: transport, clock: { [unowned self] in self.now }, available: true)
+        delivery = AttentionNotificationDelivery(defaults: defaults, transport: transport, clock: { [unowned self] in self.now }, available: true, runInBackground: { $0({}) })
     }
     override func tearDown() {
         defaults.removePersistentDomain(forName: suite)
@@ -170,5 +170,152 @@ final class AttentionNotificationDeliveryTests: XCTestCase {
         XCTAssertTrue(request.content.userInfo.isEmpty)
         delivery.setEnabled(false)
         XCTAssertFalse(delivery.shouldPresent(identifier: request.identifier))
+    }
+
+    // MARK: - M2 reminders
+
+    private func recovered(at: Double) -> AttentionDeliveryObservation {
+        .init(at: at, decision: .resolve, state: .resolved, episode: 1, glucoseObservedAt: at, reliable: true)
+    }
+    /// Delivers one live prompt and returns its identifier.
+    private func deliverPrompt() -> String {
+        enable(); delivery.consume(prompt())
+        return transport.requests.last!.identifier
+    }
+    private func tapRemind(_ id: String) {
+        delivery.handleResponse(identifier: id, action: AttentionNotificationDelivery.remindActionID)
+    }
+    private var reminderRequests: [UNNotificationRequest] {
+        transport.requests.filter { $0.identifier.hasPrefix(AttentionNotificationDelivery.reminderPrefix) }
+    }
+
+    func testRemindSchedulesOneShotTenMinuteBackstopAndClearsPrompt() throws {
+        let promptID = deliverPrompt()
+        tapRemind(promptID)
+        let reminder = try XCTUnwrap(reminderRequests.first)
+        let trigger = try XCTUnwrap(reminder.trigger as? UNTimeIntervalNotificationTrigger)
+        XCTAssertEqual(trigger.timeInterval, 600)
+        XCTAssertFalse(trigger.repeats)
+        XCTAssertEqual(reminder.content.categoryIdentifier, AttentionNotificationDelivery.reminderCategoryID)
+        XCTAssertTrue(transport.removed.contains(promptID))
+        XCTAssertTrue(delivery.reminderPending)
+        // Generic wording: no glucose, dose or claim of a fresh assessment.
+        XCTAssertTrue(reminder.content.body.contains("not a fresh assessment"))
+        XCTAssertFalse(reminder.content.body.contains("mg"))
+        XCTAssertFalse(delivery.openQuickLogger, "Remind must not open logging or record anything")
+    }
+
+    func testPromptAndReminderCategoriesOfferTheRightActions() {
+        let prompt = AttentionNotificationDelivery.category
+        let remind = prompt.actions.first { $0.identifier == AttentionNotificationDelivery.remindActionID }
+        XCTAssertNotNil(remind)
+        XCTAssertTrue(remind!.options.isEmpty, "Remind runs in the background and needs no unlock")
+        let reminder = AttentionNotificationDelivery.reminderCategory
+        XCTAssertEqual(reminder.actions.map(\.identifier), [AttentionNotificationDelivery.openActionID])
+    }
+
+    func testStalePromptCannotCreateReminder() {
+        let first = deliverPrompt()
+        now = 102
+        delivery.consume(.init(at: 102, decision: .escalate, state: .active, episode: 1, glucoseObservedAt: 102, reliable: true))
+        tapRemind(first) // superseded by the newer prompt
+        XCTAssertTrue(reminderRequests.isEmpty)
+        XCTAssertFalse(delivery.reminderPending)
+    }
+
+    func testSetupTestCannotCreateReminder() {
+        enable()
+        delivery.sendSetupTest()
+        tapRemind(transport.requests.last!.identifier)
+        XCTAssertTrue(reminderRequests.isEmpty)
+        XCTAssertFalse(delivery.reminderPending)
+    }
+
+    func testReminderCannotBeChained() {
+        tapRemind(deliverPrompt())
+        let reminderID = reminderRequests.first!.identifier
+        tapRemind(reminderID)
+        XCTAssertEqual(reminderRequests.count, 1)
+        XCTAssertFalse(delivery.reminderPending, "A tapped reminder is consumed, never renewed")
+    }
+
+    func testPendingReminderSurvivesRestartButExpiredOneIsCleared() {
+        tapRemind(deliverPrompt())
+        let id = reminderRequests.first!.identifier
+        transport.removed.removeAll()
+        let restarted = AttentionNotificationDelivery(defaults: defaults, transport: transport, clock: { [unowned self] in self.now }, available: true, runInBackground: { $0({}) })
+        XCTAssertTrue(restarted.reminderPending)
+        XCTAssertFalse(transport.removed.contains(id), "Restart must not cancel the OS-owned reminder")
+        now += 600 + 301
+        transport.removed.removeAll()
+        let later = AttentionNotificationDelivery(defaults: defaults, transport: transport, clock: { [unowned self] in self.now }, available: true, runInBackground: { $0({}) })
+        XCTAssertFalse(later.reminderPending)
+        XCTAssertTrue(transport.removed.contains(id))
+    }
+
+    func testConvincingRecoveryCancelsReminder() {
+        tapRemind(deliverPrompt())
+        let id = reminderRequests.first!.identifier
+        now = 130; delivery.consume(recovered(at: 130))
+        XCTAssertFalse(delivery.reminderPending)
+        XCTAssertTrue(transport.removed.contains(id))
+        XCTAssertTrue(delivery.status.contains("reminder cancelled"))
+    }
+
+    func testTentativeImprovementStaleOrUnreliableDataDoNotCancelReminder() {
+        tapRemind(deliverPrompt())
+        let id = reminderRequests.first!.identifier
+        now = 130
+        delivery.consume(.init(at: 130, decision: .quiet, state: .resolving, episode: 1, glucoseObservedAt: 130, reliable: true))
+        XCTAssertTrue(delivery.reminderPending, "Tentative improvement does not cancel an explicit reminder")
+        delivery.consume(.init(at: 131, decision: .resolve, state: .resolved, episode: 1, glucoseObservedAt: 131, reliable: false))
+        XCTAssertTrue(delivery.reminderPending, "Unreliable data is unknown, never recovery")
+        now = 131 + 800 // beyond maxGap
+        delivery.consume(recovered(at: 131))
+        XCTAssertTrue(delivery.reminderPending, "Stale data cannot establish recovery")
+        XCTAssertFalse(transport.removed.contains(id))
+    }
+
+    func testNewerPromptSupersedesPendingReminder() {
+        tapRemind(deliverPrompt())
+        let id = reminderRequests.first!.identifier
+        now = 140
+        delivery.consume(.init(at: 140, decision: .escalate, state: .active, episode: 1, glucoseObservedAt: 140, reliable: true))
+        XCTAssertFalse(delivery.reminderPending)
+        XCTAssertTrue(transport.removed.contains(id))
+        XCTAssertEqual(transport.requests.last?.content.categoryIdentifier, AttentionNotificationDelivery.categoryID)
+    }
+
+    func testOptOutCancelsReminder() {
+        tapRemind(deliverPrompt())
+        let id = reminderRequests.first!.identifier
+        delivery.setEnabled(false)
+        XCTAssertFalse(delivery.reminderPending)
+        XCTAssertTrue(transport.removed.contains(id))
+    }
+
+    func testReminderPresentsInForegroundOnlyWhileOwnedAndEnabled() {
+        tapRemind(deliverPrompt())
+        let id = reminderRequests.first!.identifier
+        XCTAssertTrue(delivery.shouldPresent(identifier: id))
+        XCTAssertFalse(delivery.shouldPresent(identifier: AttentionNotificationDelivery.reminderPrefix + "unknown"))
+        delivery.setEnabled(false)
+        XCTAssertFalse(delivery.shouldPresent(identifier: id))
+    }
+
+    func testOpeningReminderOpensLoggerRecordsNothingAndClearsIt() {
+        tapRemind(deliverPrompt())
+        let id = reminderRequests.first!.identifier
+        XCTAssertTrue(delivery.handleResponse(identifier: id, action: AttentionNotificationDelivery.openActionID))
+        XCTAssertTrue(delivery.openQuickLogger)
+        XCTAssertFalse(delivery.reminderPending)
+    }
+
+    func testReminderSchedulingFailureIsReportedNotClaimedAsScheduled() {
+        let id = deliverPrompt()
+        transport.failAdd = true
+        tapRemind(id)
+        XCTAssertFalse(delivery.reminderPending)
+        XCTAssertTrue(delivery.status.contains("could not be scheduled"))
     }
 }

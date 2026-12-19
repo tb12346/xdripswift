@@ -140,6 +140,30 @@ decision is not retried automatically, even on a scheduling error, to avoid repl
 duplicates; a later new decision can try again. See the research checkout's
 `docs/product/11-delivery-roadmap.md` for the current handoff and remaining gates.
 
+## Reminders (roadmap M2) — 2026-12-19
+
+A live Attention prompt now offers **Remind in 10 min** beside Open. It runs in the
+background (no unlock, no foreground launch), records nothing and creates no health
+event. It schedules one OS-owned 10 minute notification, so the backstop holds while
+the app is suspended. The 10 minutes is the existing UX choice, not a clinical threshold.
+
+- **Bounded:** reminder notifications offer Open only. A reminder cannot be re-reminded.
+  Setup tests and superseded prompts cannot create reminders.
+- **Wording:** generic and explicit that it is not a fresh assessment, because a pending
+  reminder cannot be cancelled while iOS has the app suspended.
+- **Cancelled only by fresh, reliable evidence of convincing recovery** (resolved, resolve
+  decision or no episode) while the app runs. Tentative improvement does not cancel it,
+  and stale or unreliable data is unknown, never recovery.
+- **Superseded** by any newer engine prompt, which covers worsening during the wait.
+  The frozen engine is unchanged and unaware of reminders.
+- **Persisted:** the pending reminder survives app restarts; an expired one is cleared at launch.
+  Opting out of Attention notifications cancels it.
+
+Verified with fake-clock/fake-transport tests only (26 delivery tests). Real iOS behaviour
+(the background action running while locked, banner display, firing after 10 minutes) needs a
+physical-phone check and is **not yet verified**. Reminders stay off unless the existing
+opt-in is enabled.
+
 ## Phone provisioning — 2026-10-28
 
 The phone is paired with Developer Mode enabled. With explicit user authorization,

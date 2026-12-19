@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import UserNotifications
+import UIKit
 import AttentionReplayCore
 
 /// App-side delivery facts. Contains no dose, raw context or health text for notifications.
@@ -12,12 +13,24 @@ struct AttentionDeliveryObservation {
     var glucoseObservedAt: Double?
     var reliable: Bool
 
-    func isCurrent(at now: Double) -> Bool {
+    /// Reliable, finite and recent enough to say something about now. Says nothing
+    /// about whether an episode is active; stale or unreliable data is *unknown*.
+    func isFresh(at now: Double) -> Bool {
         guard reliable, at.isFinite, now.isFinite, at <= now,
               now - at <= Policy.reassessmentCandidates[0].maxGap,
               let observed = glucoseObservedAt, observed.isFinite, observed <= now,
               now - observed <= Policy.reassessmentCandidates[0].maxGap else { return false }
-        return state == .active && episode != nil
+        return true
+    }
+
+    func isCurrent(at now: Double) -> Bool {
+        isFresh(at: now) && state == .active && episode != nil
+    }
+
+    /// Fresh evidence of convincing recovery: resolved, resolve decision or no episode.
+    /// Tentative improvement (`.resolving`) is deliberately not recovery.
+    func showsConvincingRecovery(at now: Double) -> Bool {
+        isFresh(at: now) && (state == .resolved || decision == .resolve || episode == nil)
     }
 }
 
@@ -58,11 +71,26 @@ final class AttentionNotificationDelivery: ObservableObject {
     static let categoryID = "com.diabetesattention.trial.category.v1"
     static let openActionID = "com.diabetesattention.trial.open.v1"
     static let setupPrefix = prefix + "setup."
+    static let reminderPrefix = prefix + "reminder."
+    static let reminderCategoryID = "com.diabetesattention.trial.category.reminder.v1"
+    static let remindActionID = "com.diabetesattention.trial.remind.v1"
+    /// Explicit user choice, not a clinical threshold. Reminders are one-shot.
+    static let reminderInterval: TimeInterval = 10 * 60
+    private static let reminderExpiryGrace: TimeInterval = 5 * 60
     static var category: UNNotificationCategory {
         UNNotificationCategory(identifier: categoryID,
+            actions: [UNNotificationAction(identifier: openActionID, title: "Open", options: [.foreground, .authenticationRequired]),
+                      // Runs in the background: it only schedules a reminder and records nothing.
+                      UNNotificationAction(identifier: remindActionID, title: "Remind in 10 min", options: [])],
+            intentIdentifiers: [], options: [])
+    }
+    /// Reminders offer Open only, so a reminder cannot be chained into endless snoozing.
+    static var reminderCategory: UNNotificationCategory {
+        UNNotificationCategory(identifier: reminderCategoryID,
             actions: [UNNotificationAction(identifier: openActionID, title: "Open", options: [.foreground, .authenticationRequired])],
             intentIdentifiers: [], options: [])
     }
+    static var categories: [UNNotificationCategory] { [category, reminderCategory] }
     static var availableInBuild: Bool {
         #if ATTENTION_TRIAL
         return true
@@ -84,15 +112,22 @@ final class AttentionNotificationDelivery: ObservableObject {
     private var enabledAfter: Double
     private var lastAttempt: Double
     private var currentID: String?
+    private var reminderID: String?
+    private var reminderDue: Double?
+    private let runInBackground: (@escaping (@escaping () -> Void) -> Void) -> Void
     private let enabledKey = "attentionDelivery.enabled.v1"
     private let enabledAfterKey = "attentionDelivery.enabledAfter.v1"
     private let attemptKey = "attentionDelivery.attempt.v1"
     private let identifierKey = "attentionDelivery.identifier.v1"
+    private let reminderIDKey = "attentionDelivery.reminderID.v1"
+    private let reminderDueKey = "attentionDelivery.reminderDue.v1"
 
     init(defaults: UserDefaults = .standard,
          transport: AttentionNotificationTransport? = nil,
          clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
-         available: Bool = AttentionNotificationDelivery.availableInBuild) {
+         available: Bool = AttentionNotificationDelivery.availableInBuild,
+         runInBackground: @escaping (@escaping (@escaping () -> Void) -> Void) -> Void = AttentionNotificationDelivery.systemBackgroundRunner) {
+        self.runInBackground = runInBackground
         self.defaults = defaults
         self.transport = transport ?? SystemAttentionNotificationTransport()
         self.clock = clock
@@ -103,7 +138,27 @@ final class AttentionNotificationDelivery: ObservableObject {
         currentID = defaults.string(forKey: identifierKey)
         // Remove a previous session's possibly obsolete banner; never replay it.
         cancelCurrent()
-        status = enabled ? "On · waiting for a new live decision" : "Attention notifications off"
+        // A pending reminder is intent the user asked for and is owned by iOS: keep it
+        // across restarts. Only an expired or opted-out one is cleared.
+        reminderID = defaults.string(forKey: reminderIDKey)
+        reminderDue = defaults.object(forKey: reminderDueKey) as? Double
+        if let id = reminderID {
+            if !enabled || reminderDue.map({ $0 + Self.reminderExpiryGrace < clock() }) ?? true {
+                dropReminder(id)
+            }
+        }
+        status = enabled ? (reminderID != nil ? "On · reminder pending" : "On · waiting for a new live decision") : "Attention notifications off"
+    }
+
+    /// Holds the app awake briefly so a background notification action can finish scheduling.
+    static let systemBackgroundRunner: (@escaping (@escaping () -> Void) -> Void) -> Void = { work in
+        var task = UIBackgroundTaskIdentifier.invalid
+        task = UIApplication.shared.beginBackgroundTask(withName: "AttentionReminder") {
+            UIApplication.shared.endBackgroundTask(task); task = .invalid
+        }
+        work {
+            if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+        }
     }
 
     func setEnabled(_ value: Bool) {
@@ -111,6 +166,7 @@ final class AttentionNotificationDelivery: ObservableObject {
         preferenceGeneration += 1
         let requestGeneration = preferenceGeneration
         cancelCurrent()
+        if !value || !available { cancelReminder() }
         if !value || !available {
             enabled = false
             defaults.set(false, forKey: enabledKey)
@@ -134,9 +190,16 @@ final class AttentionNotificationDelivery: ObservableObject {
         latest = observation
         guard enabled else { return }
         generation += 1
+        var cancelledReminder = false
+        if reminderID != nil, observation.showsConvincingRecovery(at: clock()) {
+            // Only fresh, reliable evidence cancels. Stale or unreliable data is unknown, never safe.
+            cancelReminder()
+            cancelledReminder = true
+        }
         guard observation.isCurrent(at: clock()) else {
             cancelCurrent()
-            status = "On · no current eligible episode; previous Attention prompt cleared"
+            status = cancelledReminder ? "On · reminder cancelled after recovery"
+                                       : "On · no current eligible episode; previous Attention prompt cleared"
             return
         }
         guard observation.decision.isPrompt, observation.at > enabledAfter, observation.at > lastAttempt else { return }
@@ -146,6 +209,7 @@ final class AttentionNotificationDelivery: ObservableObject {
         lastAttempt = observation.at
         defaults.set(lastAttempt, forKey: attemptKey)
         cancelCurrent()
+        cancelReminder() // a newer engine prompt (e.g. worsening) supersedes a pending reminder
         let identifier = Self.prefix + UUID().uuidString
         currentID = identifier
         defaults.set(identifier, forKey: identifierKey)
@@ -214,7 +278,12 @@ final class AttentionNotificationDelivery: ObservableObject {
     @discardableResult
     func handleResponse(identifier: String, action: String) -> Bool {
         guard owns(identifier) else { return false }
+        if action == Self.remindActionID {
+            scheduleReminder(fromPrompt: identifier)
+            return true
+        }
         removeAttempt(identifier)
+        if identifier == reminderID { clearReminderState() }
         if action == Self.openActionID || action == UNNotificationDefaultActionIdentifier {
             openQuickLogger = true
             status = "Opened logging · no treatment recorded by this action"
@@ -223,9 +292,66 @@ final class AttentionNotificationDelivery: ObservableObject {
     }
 
     func shouldPresent(identifier: String) -> Bool {
-        guard owns(identifier), identifier == currentID else { return false }
+        guard owns(identifier) else { return false }
+        // A user-requested reminder shows even if the situation is unknown: its wording is generic.
+        if identifier == reminderID { return enabled }
+        guard identifier == currentID else { return false }
         return identifier.hasPrefix(Self.setupPrefix) || (enabled && latest?.isCurrent(at: clock()) == true)
     }
+
+    /// Schedules one 10 minute OS-owned reminder for a tapped live prompt. The prompt must still be
+    /// the one we issued; setup tests and superseded prompts cannot create reminders.
+    private func scheduleReminder(fromPrompt identifier: String) {
+        guard enabled, identifier == currentID,
+              !identifier.hasPrefix(Self.setupPrefix), !identifier.hasPrefix(Self.reminderPrefix) else {
+            removeAttempt(identifier)
+            if identifier == reminderID { clearReminderState() } // a tapped reminder is consumed, never renewed
+            status = "No reminder scheduled · that prompt is no longer current"
+            return
+        }
+        removeAttempt(identifier)
+        cancelReminder()
+        let id = Self.reminderPrefix + UUID().uuidString
+        let due = clock() + Self.reminderInterval
+        reminderID = id; reminderDue = due
+        defaults.set(id, forKey: reminderIDKey); defaults.set(due, forKey: reminderDueKey)
+        let content = UNMutableNotificationContent()
+        content.title = "Attention: reminder"
+        content.body = "You asked for a reminder. Open to review the latest readings. This is not a fresh assessment."
+        content.categoryIdentifier = Self.reminderCategoryID
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: id, content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: Self.reminderInterval, repeats: false))
+        status = "Scheduling reminder…"
+        runInBackground { [weak self] finish in
+            self?.transport.add(request) { [weak self] error in
+                defer { finish() }
+                guard let self, self.reminderID == id else { self?.transport.remove([id]); return }
+                if error != nil {
+                    self.dropReminder(id)
+                    self.status = "Reminder could not be scheduled · open the app to review"
+                } else {
+                    self.status = "Reminder scheduled for 10 minutes · not a fresh assessment"
+                }
+            }
+        }
+    }
+
+    private func cancelReminder() {
+        if let reminderID { dropReminder(reminderID) }
+    }
+
+    private func dropReminder(_ id: String) {
+        transport.remove([id])
+        clearReminderState()
+    }
+
+    private func clearReminderState() {
+        reminderID = nil; reminderDue = nil
+        defaults.removeObject(forKey: reminderIDKey); defaults.removeObject(forKey: reminderDueKey)
+    }
+
+    var reminderPending: Bool { reminderID != nil }
 
     private func removeAttempt(_ identifier: String) {
         guard owns(identifier) else { return }

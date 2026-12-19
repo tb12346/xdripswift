@@ -1269,7 +1269,7 @@ public class AlertManager: NSObject {
         #if ATTENTION_TRIAL
         // Register through the existing single category writer; preserve every
         // upstream category and avoid competing asynchronous replacement calls.
-        mutableExistingCategories.insert(AttentionNotificationDelivery.category)
+        for category in AttentionNotificationDelivery.categories { mutableExistingCategories.insert(category) }
         #endif
         
         // get UNUserNotificationCenter and set new list of categories
