@@ -630,7 +630,6 @@ final class GlucoseChartStateManager: ObservableObject, @unchecked Sendable {
     private func makeTreatmentPoints(startDate: Date, endDate: Date, bgReadings: [CachedBgReading], minimumChartValue: Double) -> GlucoseChartTreatmentPoints {
         let visibleTreatments = cachedTreatments.filter { $0.date >= startDate && $0.date <= endDate && !$0.isDeleted }
         let insulinTreatments = visibleTreatments.filter { $0.type == .Insulin }
-        let longInsulinTreatments = visibleTreatments.filter { $0.type == .LongActingInsulin }
         let carbsTreatments = visibleTreatments.filter { $0.type == .Carbs }
         let bgCheckTreatments = visibleTreatments.filter { $0.type == .BgCheck }
         let noteTreatments = visibleTreatments.filter { $0.type == .Note }
@@ -654,20 +653,6 @@ final class GlucoseChartStateManager: ObservableObject, @unchecked Sendable {
             let yValue = closestYAxisValue(treatmentDate: treatment.date, bgReadings: sortedBgReadings)
                 - treatmentOffset * ConstantsGlucoseChart.basalInjectionOffsetMultiplier
             treatmentPoints.basalInjections.append(GlucoseChartTreatmentPoint(date: treatment.date, yValue: yValue, treatmentValue: treatment.value, label: label(for: treatment), notes: treatment.notes, idPrefix: "basal-injection"))
-        }
-
-        for treatment in longInsulinTreatments {
-            let yValue = closestYAxisValue(treatmentDate: treatment.date, bgReadings: sortedBgReadings) - (treatmentOffset * 1.9)
-            treatmentPoints.longInsulin.append(
-                GlucoseChartTreatmentPoint(
-                    date: treatment.date,
-                    yValue: yValue,
-                    treatmentValue: treatment.value,
-                    label: label(for: treatment).map { "L \($0)" },
-                    notes: treatment.notes,
-                    idPrefix: "long-insulin"
-                )
-            )
         }
 
         for treatment in carbsTreatments {

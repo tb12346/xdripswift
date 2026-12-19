@@ -255,12 +255,6 @@ enum GlucoseChartTreatmentStyle {
     static let treatmentSymbolSize12h = 13.5
     static let treatmentSymbolSize24h = 11.0
 
-    // MARK: - Long-acting insulin
-
-    /// A long-acting injection is a distinct, manual record—not a pump basal rate.
-    static let longInsulinColor = Color.purple
-    static let longInsulinScale = 1.05
-
     // MARK: - Carbs
 
     static let carbsColor = Color.orange

@@ -442,7 +442,7 @@ struct QuickTreatmentEntryView: View {
         }
 
         if let longAmount {
-            longInsulinWriter.selectedType = .LongActingInsulin
+            longInsulinWriter.selectedType = .BasalInjection
             longInsulinWriter.selectedDate = occurredAt
             longInsulinWriter.enteredValue = String(longAmount)
             guard longInsulinWriter.saveTreatment() else { return }

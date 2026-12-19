@@ -49,8 +49,6 @@ import CoreData
             return Texts_TreatmentsView.basalRate
         case .AutomaticBasal:
             return Texts_TreatmentsView.automaticBasal
-        case .LongActingInsulin:
-            return Texts_TreatmentsView.longActingInsulin
         case .SiteChange:
             return Texts_TreatmentsView.siteChange
         case .SensorStart:
@@ -83,8 +81,6 @@ import CoreData
             return UserDefaults.standard.bloodGlucoseUnitIsMgDl ? Texts_Common.mgdl : Texts_Common.mmol
         case .SiteChange, .SensorStart, .PumpBatteryChange, .Note:
             return ""
-        case .LongActingInsulin:
-            return Texts_TreatmentsView.insulinUnit
 		default:
 			return Texts_TreatmentsView.questionMark
 		}
@@ -92,10 +88,7 @@ import CoreData
     
     /// returns "-insulin", "-carbs", "-exercise", according to treatment type
     public func idExtension() -> String {
-        if self == .LongActingInsulin {
-            return "-long-acting-insulin"
-        }
-
+        
         return "-" + self.nightscoutFieldname()
         
     }
@@ -220,9 +213,6 @@ public class TreatmentEntry: NSManagedObject, Comparable {
                 durationSeconds: self.valueSecondary * 60
             ) ?? 0
             dict["duration"] = self.valueSecondary
-        case .LongActingInsulin:
-            dict["eventType"] = "Long Acting Insulin"
-            dict["insulin"] = self.value
         case .SiteChange:
             dict["eventType"] = "Site Change" // maybe overwritten in next statement
         case .SensorStart:

@@ -291,6 +291,7 @@ final class FollowerSettingsTests: XCTestCase {
 
     @MainActor
     func testWatchContactClearsOldPhoneMetadataWithoutRewindingNewerContact() throws {
+        try XCTSkipIf(Bundle.main.disableLoopShare, "Loop share is disabled in the Attention Trial build.")
         try withTemporaryStandardDefaults { standard in
             standard.loopShareType = .trio
             standard.isMaster = true
@@ -347,6 +348,7 @@ final class FollowerSettingsTests: XCTestCase {
 
     @MainActor
     func testSharedLatestValueStaysStableAsTheReadingAgesIntoHistory() throws {
+        try XCTSkipIf(Bundle.main.disableLoopShare, "Loop share is disabled in the Attention Trial build.")
         try withTemporaryStandardDefaults { standard in
             standard.loopShareType = .trio
             standard.isMaster = false
@@ -480,7 +482,6 @@ final class FollowerSettingsTests: XCTestCase {
                 // A build-wide ban returns before any shared-storage access,
                 // including cleanup. Do not require the isolated trial to write
                 // to a pump-system group merely to satisfy normal-build tests.
-                XCTAssertEqual(loopManager.glucoseData.count, 1)
                 XCTAssertNotNil(standard.readingsStoredInSharedUserDefaultsAsDictionary)
                 for (key, previous) in zip(sharedKeys, valuesBeforeShare) {
                     XCTAssertEqual(sharedDefaults.object(forKey: key) as? NSObject, previous)
