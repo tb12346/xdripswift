@@ -164,6 +164,55 @@ Verified with fake-clock/fake-transport tests only (26 delivery tests). Real iOS
 physical-phone check and is **not yet verified**. Reminders stay off unless the existing
 opt-in is enabled.
 
+## Alert plan for the phone trial — 2026-12-19 (proposal, nothing changed)
+
+Why this exists: the trial app contains the full upstream xDrip alarm system **and** the
+Attention layer, and Zukka runs separately as the safety app. They are three notification
+sources with no automatic de-duplication. The roadmap lists "notification overlap checked"
+under M4 and an explicit alert-ownership decision under M5. This plan is the interim
+arrangement for the trial. It is a proposal for the user to approve; no setting has been changed.
+
+### What can actually overlap
+
+The frozen C-v1 engine opens an Attention episode only on a **persistent high or sustained
+rise** (named engineering hypotheses, not clinical policy: above 180 for 15 minutes, or a rise
+of 1 mg/dL/min from above 140; the longer-wait variant uses 25 minutes). It never prompts on a
+low; it only remembers a recent low so a recovering high is not called resolved too early.
+
+| xDrip alert in the trial app | Overlap with Attention prompts |
+| --- | --- |
+| Very low, Low | None. Attention is silent on lows. Duplicates Zukka only. |
+| High | **Yes.** Fires at the threshold; an Attention prompt can follow 15+ minutes into the same episode. |
+| Very high | **Yes**, same situation at a higher threshold. |
+| Fast rise | **Yes.** Close to the engine's sustained-rise trigger. |
+| Fast drop | None with Attention. Duplicates Zukka only. |
+| Missed reading, sensor/transmitter, battery, calibration, sensor ending | None. |
+
+Note a pending Attention reminder (roadmap M2) is a further notification about the same episode.
+
+### Proposed arrangement while Zukka is the safety app
+
+1. **Zukka keeps everything:** sensor connection, low/urgent-low, high and missed-reading alarms.
+2. **In the Attention Trial app, turn off High, Very high and Fast rise.** Otherwise one high
+   produces an alarm, a prompt and a reminder, and the trial cannot show whether Attention
+   reduces interruptions, which is its purpose.
+3. **Low, Very low and Fast drop in the trial:** the user's choice. They cannot clash with
+   Attention but would duplicate Zukka's alarms.
+4. **Leave sensor/transmitter, battery, calibration, and missed-reading alerts** off or on as
+   the user prefers; they are independent of Attention.
+5. **Do not rely on the trial for high-glucose alarms until M5.** Switching the trial's high
+   alarms off means Attention prompts, which are delayed by design, are the only high-related
+   notification there. Zukka's High alarm still covers the user.
+6. Record each change made, and when, in the roadmap so M4's usefulness review knows which
+   notifications existed during the trial.
+
+### Later (M5)
+
+If the trial succeeds and the user decides to retire Zukka, Attention should become a proper
+alert type inside xDrip's alert system, with one snooze, one set of thresholds and the existing
+branded alarm notification. That is a deliberate change to the core alert code and needs its own
+safety review. It is not part of the trial.
+
 ## Phone provisioning — 2026-10-28
 
 The phone is paired with Developer Mode enabled. With explicit user authorization,
