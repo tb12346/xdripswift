@@ -114,9 +114,18 @@ class LibreNFC: NSObject, NFCTagReaderSessionDelegate {
     }
     
     // MARK: - public functions
+
+    /// Hardware availability alone does not imply that this build can use NFC.
+    static var isReadingAvailable: Bool {
+        #if ATTENTION_TRIAL_FREE
+        return false
+        #else
+        return NFCTagReaderSession.readingAvailable
+        #endif
+    }
     
     public func startSession() {
-        guard NFCTagReaderSession.readingAvailable else {
+        guard Self.isReadingAvailable else {
             xdrip.trace("NFC: NFC is not available@", log: self.log, category: ConstantsLog.categoryLibreNFC, type: .info)
             
             return

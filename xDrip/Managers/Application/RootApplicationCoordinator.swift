@@ -293,6 +293,16 @@ import AppIntents
                let bluetoothPeripheralManager = self.bluetoothPeripheralManager,
                let soundPlayer = self.soundPlayer,
                let nightscoutSyncManager = self.nightscoutSyncManager {
+                #if DEBUG || ATTENTION_TRIAL
+                // Read-only upstream therapy provider for the independent research surface.
+                TherapyMetricsManager.shared.configure(coreDataManager: coreDataManager) { [weak self] in
+                    if UserDefaults.standard.dataFlowPolicy.importsTherapyFromCareLink {
+                        return CareLinkAccountState.shared.snapshot.aidStatus
+                    }
+                    return (self?.nightscoutSyncManager?.deviceStatus as? NightscoutDeviceStatus)?.aidStatus
+                }
+                AttentionEngineShadowRecorder.shared.start(coreDataManager: coreDataManager)
+                #endif
                 self.rootHomeStateModel.configure(
                     bgReadingsAccessor: bgReadingsAccessor,
                     treatmentEntryAccessor: treatmentEntryAccessor,
@@ -2682,6 +2692,10 @@ extension RootApplicationCoordinator: @preconcurrency CGMTransmitterDelegate {
 extension RootApplicationCoordinator: @preconcurrency UNUserNotificationCenterDelegate {
     // called when notification created while app is in foreground
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if AttentionNotificationDelivery.shared.owns(notification.request.identifier) {
+            completionHandler(AttentionNotificationDelivery.shared.shouldPresent(identifier: notification.request.identifier) ? [.banner, .list, .sound] : [])
+            return
+        }
         if notification.request.identifier == ConstantsNotifications.NotificationIdentifiersForCalibration.initialCalibrationRequest {
             
             // request calibration
@@ -2728,6 +2742,9 @@ extension RootApplicationCoordinator: @preconcurrency UNUserNotificationCenterDe
             completionHandler()
         }
         
+        if AttentionNotificationDelivery.shared.handleResponse(identifier: response.notification.request.identifier, action: response.actionIdentifier) {
+            return
+        }
         if response.notification.request.identifier == ConstantsNotifications.NotificationIdentifiersForCalibration.initialCalibrationRequest {
             // nothing required, the requestCalibration function will be called as it's been added to ApplicationManager
             trace("in userNotificationCenter didReceive, user pressed calibration notification to open the app, requestCalibration should be called because closure is added in ApplicationManager.shared", log: log, category: ConstantsLog.categoryRootView, type: .info)

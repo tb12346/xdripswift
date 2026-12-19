@@ -143,6 +143,7 @@ struct GlucoseChartTreatmentPoints {
     var mediumBolus: [GlucoseChartTreatmentPoint] = []
     var largeBolus: [GlucoseChartTreatmentPoint] = []
     var veryLargeBolus: [GlucoseChartTreatmentPoint] = []
+    var longInsulin: [GlucoseChartTreatmentPoint] = []
 
     var smallCarbs: [GlucoseChartTreatmentPoint] = []
     var mediumCarbs: [GlucoseChartTreatmentPoint] = []
@@ -238,6 +239,12 @@ enum GlucoseChartTreatmentStyle {
     static let bolusTriangleSize12h = 13.5
     static let bolusTriangleSize24h = 11.0
     static let bolusTriangleHeightScale = 0.9
+
+    // MARK: - Long-acting insulin
+
+    /// A long-acting injection is a distinct, manual record—not a pump basal rate.
+    static let longInsulinColor = Color.purple
+    static let longInsulinScale = 1.05
 
     // MARK: - Carbs
 

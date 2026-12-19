@@ -1,0 +1,12 @@
+// Passed with xcodebuild -xcconfig, so these settings also reach extensions.
+// Keeps the ordinary V7 scheme and its local override unchanged.
+MAIN_APP_BUNDLE_IDENTIFIER = com.$(DEVELOPMENT_TEAM).xdripswift.attentiontrial
+MAIN_APP_DISPLAY_NAME = Attention Trial
+MAIN_APP_URL_SCHEME = xdrip-attention-trial
+APP_GROUP_IDENTIFIER = group.com.$(DEVELOPMENT_TEAM).xdripswift.attentiontrial
+APP_GROUP_IDENTIFIER_TRIO = group.com.$(DEVELOPMENT_TEAM).xdripswift.attentiontrial.isolated-therapy
+DISABLE_LOOP_SHARE = YES
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) ATTENTION_TRIAL
+
+// No signing account, credentials, sensor settings, alert settings or uploads
+// are enabled here. Phone installation requires the user's development team.

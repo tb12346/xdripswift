@@ -690,6 +690,7 @@ struct GlucoseChartView: View {
                 bolusMarks(points: visibleTreatmentPoints.mediumBolus, scale: GlucoseChartTreatmentStyle.mediumBolusScale, showLabels: true)
                 bolusMarks(points: visibleTreatmentPoints.largeBolus, scale: GlucoseChartTreatmentStyle.largeBolusScale, showLabels: true)
                 bolusMarks(points: visibleTreatmentPoints.veryLargeBolus, scale: GlucoseChartTreatmentStyle.veryLargeBolusScale, showLabels: true)
+                longInsulinMarks(points: visibleTreatmentPoints.longInsulin)
             }
 
             // Extra glucose-like data sets, such as original/raw glucose values, can provide lines, points or bordered points.
@@ -1054,6 +1055,28 @@ struct GlucoseChartView: View {
         }
     }
 
+    /// Long-acting insulin uses a purple diamond, visually separate from the
+    /// blue fast-insulin triangle and from pump basal rendering.
+    private func longInsulinMarks(points: [GlucoseChartTreatmentPoint]) -> some ChartContent {
+        let symbolSize = bolusTriangleSize() * GlucoseChartTreatmentStyle.longInsulinScale
+
+        return ForEach(points) { point in
+            PointMark(x: .value("Time", point.date),
+                      y: .value("BG", point.yValue))
+            .symbol {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(GlucoseChartTreatmentStyle.longInsulinColor)
+                    .frame(width: symbolSize, height: symbolSize)
+                    .rotationEffect(.degrees(45))
+            }
+            .annotation(position: .bottom) {
+                if let label = point.label {
+                    treatmentLabel(label)
+                }
+            }
+        }
+    }
+
     private func bolusTriangleSize() -> Double {
         switch hoursToShow {
         case 0...3:
@@ -1156,6 +1179,7 @@ private extension GlucoseChartTreatmentPoints {
             mediumBolus: mediumBolus.filter { $0.date >= startDate && $0.date <= endDate },
             largeBolus: largeBolus.filter { $0.date >= startDate && $0.date <= endDate },
             veryLargeBolus: veryLargeBolus.filter { $0.date >= startDate && $0.date <= endDate },
+            longInsulin: longInsulin.filter { $0.date >= startDate && $0.date <= endDate },
             smallCarbs: smallCarbs.filter { $0.date >= startDate && $0.date <= endDate },
             mediumCarbs: mediumCarbs.filter { $0.date >= startDate && $0.date <= endDate },
             largeCarbs: largeCarbs.filter { $0.date >= startDate && $0.date <= endDate },
@@ -1174,6 +1198,7 @@ private extension GlucoseChartTreatmentPoints {
         + mediumBolus.map { $0.yValue }
         + largeBolus.map { $0.yValue }
         + veryLargeBolus.map { $0.yValue }
+        + longInsulin.map { $0.yValue }
         + smallCarbs.map { $0.yValue }
         + mediumCarbs.map { $0.yValue }
         + largeCarbs.map { $0.yValue }

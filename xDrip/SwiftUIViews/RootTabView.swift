@@ -328,8 +328,10 @@ struct RootTabView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var stateModel: RootTabStateModel
+    @ObservedObject private var attentionDelivery = AttentionNotificationDelivery.shared
     @State private var selectedTab = Tab.home
     @State private var bluetoothDetailNavigationRequest = 0
+    @AppStorage("attentionExerciseBarAtTop") private var exerciseBarAtTop = false
 
     private let applicationCoordinator: RootApplicationCoordinator
     private let tabTitles: RootTabTitles
@@ -359,6 +361,19 @@ struct RootTabView: View {
                 adaptiveTabView(isLandscape: isLandscape)
                     .tint(ConstantsAppColors.selectedTab)
 
+                ExerciseActivityBanner(
+                    isAtTop: exerciseBarAtTop,
+                    move: { exerciseBarAtTop.toggle() }
+                )
+                .padding(.horizontal, 12)
+                .padding(exerciseBarAtTop ? .top : .bottom, exerciseBarAtTop ? 12 : 86)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: exerciseBarAtTop ? .top : .bottom
+                )
+                .zIndex(1)
+
                 if let dependencies = stateModel.dependencies {
                     RootScreenLockOverlay(
                         stateModel: dependencies.rootHomeStateModel,
@@ -382,6 +397,15 @@ struct RootTabView: View {
             }
         }
         .colorScheme(.dark)
+        .sheet(isPresented: Binding(
+            get: { attentionDelivery.openQuickLogger && stateModel.dependencies != nil && stateModel.pickerData == nil },
+            set: { if !$0 { attentionDelivery.openQuickLogger = false } }
+        )) {
+            if let dependencies = stateModel.dependencies {
+                QuickTreatmentEntryView(coreDataManager: dependencies.coreDataManager, onSaved: { })
+                    .ipadSheetMinimumSize(width: 560, height: 620)
+            }
+        }
         .onAppear {
             if stateModel.incomingBackupRequest != nil {
                 selectedTab = .settings
@@ -639,6 +663,7 @@ private struct RootHomeTabView: View {
         case showHideItems
         case aidStatus
         case careLinkPumpStatus
+        case quickTreatment
 
         var id: String { rawValue }
     }
@@ -735,6 +760,7 @@ private struct RootHomeTabView: View {
         actions.showCalibration = { presentedView = .sensorCalibration }
         actions.showBgAdjustments = { presentedView = .bgAdjustments }
         actions.showHideItems = { presentedView = .showHideItems }
+        actions.showQuickTreatment = { presentedView = .quickTreatment }
         actions.showAIDStatus = {
             presentedView = UserDefaults.standard.dataFlowPolicy.importsTherapyFromCareLink
                 ? .careLinkPumpStatus
@@ -788,6 +814,12 @@ private struct RootHomeTabView: View {
             case .careLinkPumpStatus:
                 CareLinkPumpStatusView()
                     .ipadSheetMinimumSize(width: 720, height: 720)
+            case .quickTreatment:
+                QuickTreatmentEntryView(
+                    coreDataManager: dependencies.coreDataManager,
+                    onSaved: { }
+                )
+                .ipadSheetMinimumSize(width: 560, height: 620)
             }
         }
     }
@@ -833,6 +865,140 @@ private struct RootHomeTabView: View {
         if didEnable && !UserDefaults.standard.lockScreenDontShowAgain {
             showsScreenLockInformation = true
         }
+    }
+}
+
+// MARK: - Active Exercise
+
+/// A local status control for an exercise session recorded from the quick treatment form.
+/// It deliberately carries no glucose prediction or dosing advice.
+private struct ExerciseActivityBanner: View {
+    let isAtTop: Bool
+    let move: () -> Void
+
+    @State private var activeExercise: AttentionContextEvent?
+    @State private var showsLoggedConfirmation = false
+
+    var body: some View {
+        Group {
+            if let activeExercise {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    activeBanner(activeExercise, now: context.date)
+                }
+            } else if showsLoggedConfirmation {
+                loggedBanner
+            }
+        }
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: .attentionContextDidChange)) { _ in
+            refresh()
+        }
+    }
+
+    private func activeBanner(_ exercise: AttentionContextEvent, now: Date) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "figure.run")
+                .font(.headline)
+
+            Text("Exercise \(elapsedTime(since: exercise.occurredAt, now: now))")
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+
+            Spacer(minLength: 8)
+
+            Button("End", action: endExercise)
+                .font(.subheadline.weight(.bold))
+                .buttonStyle(.borderedProminent)
+                .tint(.black.opacity(0.78))
+
+            moveButton
+        }
+        .foregroundStyle(.black)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.orange, in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Exercise active for \(elapsedTime(since: exercise.occurredAt, now: now))")
+        .gesture(moveGesture)
+        .transition(.move(edge: isAtTop ? .top : .bottom).combined(with: .opacity))
+    }
+
+    private var loggedBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.headline)
+            Text("Exercise logged")
+                .font(.subheadline.weight(.bold))
+            Spacer()
+            moveButton
+        }
+        .foregroundStyle(.black)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.green, in: Capsule())
+        .gesture(moveGesture)
+        .transition(.move(edge: isAtTop ? .top : .bottom).combined(with: .opacity))
+    }
+
+    private var moveButton: some View {
+        Button(action: move) {
+            Image(systemName: isAtTop ? "arrow.down.to.line.compact" : "arrow.up.to.line.compact")
+                .font(.subheadline.weight(.bold))
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isAtTop ? "Move exercise status to bottom" : "Move exercise status to top")
+    }
+
+    private var moveGesture: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                guard abs(value.translation.height) > abs(value.translation.width) else { return }
+                let shouldBeAtTop = value.translation.height < 0
+                if shouldBeAtTop != isAtTop {
+                    move()
+                }
+            }
+    }
+
+    private func refresh() {
+        activeExercise = AttentionContextService.shared.activeExercise()
+    }
+
+    private func endExercise() {
+        guard let activeExercise,
+              AttentionContextService.shared.finishExercise(
+                at: .now,
+                type: activeExercise.exerciseType
+              ) else { return }
+
+        self.activeExercise = nil
+        withAnimation(.easeOut(duration: 0.2)) {
+            showsLoggedConfirmation = true
+        }
+
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                withAnimation(.easeIn(duration: 0.2)) {
+                    showsLoggedConfirmation = false
+                }
+            }
+        }
+    }
+
+    private func elapsedTime(since start: Date, now: Date) -> String {
+        let totalSeconds = max(0, Int(now.timeIntervalSince(start)))
+        let hours = totalSeconds / 3_600
+        let minutes = (totalSeconds % 3_600) / 60
+        let seconds = totalSeconds % 60
+
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+        }
+        return String(format: "%02d:%02d", minutes, seconds)
     }
 }
 

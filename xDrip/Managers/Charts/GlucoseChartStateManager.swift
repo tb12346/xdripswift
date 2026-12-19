@@ -613,6 +613,7 @@ final class GlucoseChartStateManager: ObservableObject {
     private func makeTreatmentPoints(startDate: Date, endDate: Date, bgReadings: [CachedBgReading], minimumChartValue: Double) -> GlucoseChartTreatmentPoints {
         let visibleTreatments = cachedTreatments.filter { $0.date >= startDate && $0.date <= endDate && !$0.isDeleted }
         let insulinTreatments = visibleTreatments.filter { $0.type == .Insulin }
+        let longInsulinTreatments = visibleTreatments.filter { $0.type == .LongActingInsulin }
         let carbsTreatments = visibleTreatments.filter { $0.type == .Carbs }
         let bgCheckTreatments = visibleTreatments.filter { $0.type == .BgCheck }
         let noteTreatments = visibleTreatments.filter { $0.type == .Note }
@@ -636,6 +637,20 @@ final class GlucoseChartStateManager: ObservableObject {
             } else {
                 treatmentPoints.veryLargeBolus.append(point)
             }
+        }
+
+        for treatment in longInsulinTreatments {
+            let yValue = closestYAxisValue(treatmentDate: treatment.date, bgReadings: sortedBgReadings) - (treatmentOffset * 1.9)
+            treatmentPoints.longInsulin.append(
+                GlucoseChartTreatmentPoint(
+                    date: treatment.date,
+                    yValue: yValue,
+                    treatmentValue: treatment.value,
+                    label: label(for: treatment).map { "L \($0)" },
+                    notes: treatment.notes,
+                    idPrefix: "long-insulin"
+                )
+            )
         }
 
         for treatment in carbsTreatments {
@@ -1158,6 +1173,7 @@ private extension GlucoseChartTreatmentPoints {
         mediumBolus.merge(treatmentPoints.mediumBolus)
         largeBolus.merge(treatmentPoints.largeBolus)
         veryLargeBolus.merge(treatmentPoints.veryLargeBolus)
+        longInsulin.merge(treatmentPoints.longInsulin)
         smallCarbs.merge(treatmentPoints.smallCarbs)
         mediumCarbs.merge(treatmentPoints.mediumCarbs)
         largeCarbs.merge(treatmentPoints.largeCarbs)
@@ -1172,6 +1188,7 @@ private extension GlucoseChartTreatmentPoints {
         mediumBolus.removeAll { $0.date < startDate || $0.date > endDate }
         largeBolus.removeAll { $0.date < startDate || $0.date > endDate }
         veryLargeBolus.removeAll { $0.date < startDate || $0.date > endDate }
+        longInsulin.removeAll { $0.date < startDate || $0.date > endDate }
         smallCarbs.removeAll { $0.date < startDate || $0.date > endDate }
         mediumCarbs.removeAll { $0.date < startDate || $0.date > endDate }
         largeCarbs.removeAll { $0.date < startDate || $0.date > endDate }

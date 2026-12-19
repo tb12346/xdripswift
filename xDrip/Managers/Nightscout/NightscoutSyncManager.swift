@@ -132,6 +132,12 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
     ///
     /// Must be read/written in main thread !!
     private var nightscoutSyncRequired = false
+
+    /// Context facts use a separate, serial Nightscout outbox. They must not
+    /// block or be folded into insulin-treatment synchronisation.
+    private var isSyncingAttentionContext = false
+    private var attentionContextSyncRequired = false
+    private var attentionContextObserver: NSObjectProtocol?
     
     /// dateFormatter to correctly decode the received timestamps into UTC
     private lazy var dateFormatter: DateFormatter = {
@@ -169,6 +175,13 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
         super.init()
 
         NotificationCenter.default.addObserver(self, selector: #selector(handleAppDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+        attentionContextObserver = NotificationCenter.default.addObserver(
+            forName: .attentionContextDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.syncAttentionContextToNightscout()
+        }
         
         // let's try and import the nightscout profile data if stored in userdefaults
         // we can do this as the profile isn't expected to change very often
@@ -196,6 +209,9 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
     }
     
     deinit {
+        if let attentionContextObserver {
+            NotificationCenter.default.removeObserver(attentionContextObserver)
+        }
         // remove KVO observers added in init to avoid crashes
         UserDefaults.standard.removeObserver(self, forKeyPath: UserDefaults.Key.nightscoutAPIKey.rawValue)
         UserDefaults.standard.removeObserver(self, forKeyPath: UserDefaults.Key.nightscoutUrl.rawValue)
@@ -606,6 +622,8 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
         // check that Nightscout is enabled
         // and nightscoutURL exists
         guard UserDefaults.standard.nightscoutEnabled, UserDefaults.standard.nightscoutUrl != nil else { return }
+
+        syncAttentionContextToNightscout()
         
         updateProfile()
         
@@ -1779,6 +1797,128 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
             }
         }
     }
+
+    // MARK: - Attention context Nightscout mirror
+
+    /// Mirrors local food and completed-exercise facts when the user has already
+    /// enabled and configured Nightscout. These are deliberately independent from
+    /// numeric carbohydrate and insulin treatment records.
+    private func syncAttentionContextToNightscout() {
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { [weak self] in
+                self?.syncAttentionContextToNightscout()
+            }
+            return
+        }
+
+        guard UserDefaults.standard.nightscoutEnabled,
+              UserDefaults.standard.nightscoutUrl != nil,
+              UserDefaults.standard.nightscoutAPIKey != nil || UserDefaults.standard.nightscoutToken != nil else {
+            return
+        }
+
+        if isSyncingAttentionContext {
+            attentionContextSyncRequired = true
+            return
+        }
+
+        guard AttentionContextService.shared.nextEventNeedingNightscoutSync() != nil else { return }
+        isSyncingAttentionContext = true
+        syncNextAttentionContextEvent()
+    }
+
+    private func syncNextAttentionContextEvent() {
+        guard let event = AttentionContextService.shared.nextEventNeedingNightscoutSync() else {
+            isSyncingAttentionContext = false
+            if attentionContextSyncRequired {
+                attentionContextSyncRequired = false
+                syncAttentionContextToNightscout()
+            }
+            return
+        }
+
+        if event.undoneAt != nil {
+            deleteAttentionContextEvent(event)
+        } else {
+            uploadAttentionContextEvent(event)
+        }
+    }
+
+    private func uploadAttentionContextEvent(_ event: AttentionContextEvent) {
+        let method = event.nightscoutSyncedAt == nil ? nil : "PUT"
+        uploadDataAndGetResponse(
+            dataToUpload: attentionContextNightscoutDictionary(for: event),
+            httpMethod: method,
+            path: nightscoutTreatmentPath
+        ) { _, result in
+            DispatchQueue.main.async {
+                guard result.successFull() else {
+                    self.finishAttentionContextSyncAfterFailure()
+                    return
+                }
+
+                _ = AttentionContextService.shared.markNightscoutSynced(id: event.id, version: event.updatedAt)
+                self.syncNextAttentionContextEvent()
+            }
+        }
+    }
+
+    private func deleteAttentionContextEvent(_ event: AttentionContextEvent) {
+        performHTTPRequest(
+            path: nightscoutTreatmentPath + "/" + attentionContextNightscoutIdentifier(for: event),
+            queries: [],
+            httpMethod: "DELETE"
+        ) { _, result in
+            DispatchQueue.main.async {
+                guard result.successFull() else {
+                    self.finishAttentionContextSyncAfterFailure()
+                    return
+                }
+
+                _ = AttentionContextService.shared.markNightscoutDeleted(
+                    id: event.id,
+                    version: event.undoneAt ?? event.updatedAt
+                )
+                self.syncNextAttentionContextEvent()
+            }
+        }
+    }
+
+    private func finishAttentionContextSyncAfterFailure() {
+        isSyncingAttentionContext = false
+        // Leave the event pending for the normal Nightscout retry path. Do not
+        // claim that a context fact reached the service when its request failed.
+        attentionContextSyncRequired = false
+    }
+
+    private func attentionContextNightscoutDictionary(for event: AttentionContextEvent) -> [String: Any] {
+        var dictionary: [String: Any] = [
+            "_id": attentionContextNightscoutIdentifier(for: event),
+            "enteredBy": ConstantsHomeView.applicationName,
+            "eventTime": event.occurredAt.ISOStringFromDate()
+        ]
+
+        switch event.kind {
+        case .ate:
+            dictionary["eventType"] = "Food"
+            dictionary["notes"] = "Carb estimate: \(event.mealSize?.shortTitle ?? "?")"
+
+        case .exercise:
+            dictionary["eventType"] = "Exercise"
+            let duration = max(0, (event.endedAt ?? event.occurredAt).timeIntervalSince(event.occurredAt) / 60)
+            dictionary["duration"] = duration
+            dictionary["notes"] = event.exerciseType?.title ?? "Type not set"
+        }
+
+        return dictionary
+    }
+
+    /// Nightscout accepts client-supplied 24-character hexadecimal ids. The
+    /// deterministic id makes a retry safe if a success response is lost.
+    private func attentionContextNightscoutIdentifier(for event: AttentionContextEvent) -> String {
+        let uuidHex = event.id.uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        return "6174746e" + String(uuidHex.prefix(16))
+    }
     
     /// upload latest calibrations to nightscout
     /// - parameters:
@@ -1846,6 +1986,8 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
             if otherTreatmentEntry.id != treatmentToUpdate.id {
                 switch otherTreatmentEntry.treatmentType {
                 case .Insulin:
+                    treatmentToUploadToNightscoutAsDictionary["insulin"] = otherTreatmentEntry.value
+                case .LongActingInsulin:
                     treatmentToUploadToNightscoutAsDictionary["insulin"] = otherTreatmentEntry.value
                 case .Carbs:
                     treatmentToUploadToNightscoutAsDictionary["carbs"] = otherTreatmentEntry.value

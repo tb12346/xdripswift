@@ -74,8 +74,9 @@ public struct TreatmentNSResponse {
             }
             
             if let insulin = dictionary["insulin"] as? Double {
-                
-                treatmentNSResponses.append(TreatmentNSResponse(id: id + TreatmentType.Insulin.idExtension(), createdAt: date, eventType: .Insulin, nightscoutEventType: nightscoutEventType, value: insulin, valueSecondary: nil, enteredBy: enteredBy, notes: nil))
+                let treatmentType: TreatmentType = nightscoutEventType == "Long Acting Insulin" ? .LongActingInsulin : .Insulin
+
+                treatmentNSResponses.append(TreatmentNSResponse(id: id + treatmentType.idExtension(), createdAt: date, eventType: treatmentType, nightscoutEventType: nightscoutEventType, value: insulin, valueSecondary: nil, enteredBy: enteredBy, notes: nil))
                 
             }
             

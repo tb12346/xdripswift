@@ -237,7 +237,21 @@ final class FollowerSettingsTests: XCTestCase {
             )
             loopManager.glucoseData = [GlucoseData(timeStamp: Date(), glucoseLevelRaw: 123)]
 
+            let valuesBeforeShare = sharedKeys.map { sharedDefaults.object(forKey: $0) as? NSObject }
+
             loopManager.share()
+
+            if Bundle.main.disableLoopShare {
+                // A build-wide ban returns before any shared-storage access,
+                // including cleanup. Do not require the isolated trial to write
+                // to a pump-system group merely to satisfy normal-build tests.
+                XCTAssertEqual(loopManager.glucoseData.count, 1)
+                XCTAssertNotNil(standard.readingsStoredInSharedUserDefaultsAsDictionary)
+                for (key, previous) in zip(sharedKeys, valuesBeforeShare) {
+                    XCTAssertEqual(sharedDefaults.object(forKey: key) as? NSObject, previous)
+                }
+                return
+            }
 
             XCTAssertTrue(loopManager.glucoseData.isEmpty)
             XCTAssertNil(standard.readingsStoredInSharedUserDefaultsAsDictionary)

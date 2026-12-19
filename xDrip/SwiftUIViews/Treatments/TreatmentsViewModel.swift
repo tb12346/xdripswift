@@ -256,7 +256,7 @@ struct TreatmentSnapshot: Hashable {
 
     var isEditable: Bool {
         switch treatmentType {
-        case .Insulin, .Carbs, .Exercise, .BgCheck, .Note:
+        case .Insulin, .LongActingInsulin, .Carbs, .Exercise, .BgCheck, .Note:
             return true
         default:
             return false
@@ -267,6 +267,8 @@ struct TreatmentSnapshot: Hashable {
         switch treatmentType {
         case .Insulin:
             return "arrowtriangle.down.fill"
+        case .LongActingInsulin:
+            return "cross.case.fill"
         case .Carbs:
             return "circle.fill"
         case .Exercise:
@@ -292,6 +294,8 @@ struct TreatmentSnapshot: Hashable {
         switch treatmentType {
         case .Insulin:
             baseColor = ConstantsGlucoseChart.bolusTreatmentColor
+        case .LongActingInsulin:
+            baseColor = .purple
         case .Carbs:
             baseColor = ConstantsGlucoseChart.carbsTreatmentColor
         case .Exercise:
