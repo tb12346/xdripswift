@@ -264,6 +264,17 @@ Not verified: a real Nightscout round trip. That needs a write-enabled token and
 the user's explicit go-ahead, and must use a real treatment, never a fake one.
 Ate/Exercise context mirroring is unchanged.
 
+## Phone install on the new Mac — 2026-12-21
+
+Installed over the existing Attention Trial on the user's iPhone (6.3.1 → 7.3.0,
+same bundle ID, so the journal is kept). Free Personal Team signing; the profile
+expires 2026-12-28. The new Mac needed Apple's WWDR G3 intermediate certificate
+before the development certificate was valid. `build.sh device` now takes
+`ATTENTION_TRIAL_DEVICE=<phone UDID>` and passes `-allowProvisioningUpdates`, so
+Xcode registers the phone and creates the free profile. The user trusted the new
+developer certificate on the phone; the app launches. Notifications, alert
+changes and a Nightscout round trip are not yet verified on the phone.
+
 ## Phone provisioning — 2026-10-28
 
 The phone is paired with Developer Mode enabled. With explicit user authorization,

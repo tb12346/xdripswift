@@ -26,7 +26,14 @@ case "$mode" in
     unsigned-device) args+=(-destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build) ;;
     device)
         : "${ATTENTION_TRIAL_TEAM:?Set your own development team explicitly; do not use the repository default}"
-        args+=(-destination 'generic/platform=iOS' build) ;;
+        # A free Personal Team can only sign for a registered device, so build for the
+        # connected phone when its UDID is given; Xcode then registers it and makes the profile.
+        if [[ -n "${ATTENTION_TRIAL_DEVICE:-}" ]]; then
+            args+=(-destination "platform=iOS,id=$ATTENTION_TRIAL_DEVICE")
+        else
+            args+=(-destination 'generic/platform=iOS')
+        fi
+        args+=(-allowProvisioningUpdates build) ;;
     test)
         : "${ATTENTION_TRIAL_SIMULATOR:?Set the existing simulator UDID}"
         args+=(-destination "platform=iOS Simulator,id=$ATTENTION_TRIAL_SIMULATOR"
