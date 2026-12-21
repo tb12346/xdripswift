@@ -275,6 +275,10 @@ Xcode registers the phone and creates the free profile. The user trusted the new
 developer certificate on the phone; the app launches. Notifications, alert
 changes and a Nightscout round trip are not yet verified on the phone.
 
+Alert decision (user, 2026-12-21): every xDrip alarm in the trial app is
+disabled, lows included. Zukka owns all glucose alarms. Attention prompts are
+separate from xDrip alarms and are unaffected; they remain opt-in.
+
 ## Phone provisioning — 2026-10-28
 
 The phone is paired with Developer Mode enabled. With explicit user authorization,
