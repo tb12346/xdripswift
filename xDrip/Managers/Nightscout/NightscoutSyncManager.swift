@@ -186,6 +186,9 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
     /// Context facts use a separate, serial Nightscout outbox. They must not
     /// block or be folded into insulin-treatment synchronisation.
     private var isSyncingAttentionContext = false
+
+    /// Treatment POSTs that were sent but not confirmed (roadmap M3).
+    private let treatmentUploadLedger = TreatmentUploadLedger()
     private var attentionContextSyncRequired = false
     private var attentionContextObserver: NSObjectProtocol?
     
@@ -704,19 +707,28 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
         // set nightscoutSyncStartTimeStamp to now, because nightscout sync will start
         nightscoutSyncStartTimeStamp = Date()
         
-        /// to keep track if one of the downloads resulted in creation or update of treatments
-        var treatmentsLocallyCreatedOrUpdated = false
-        
         // get the latest treatments from the last maxTreatmentsDaysToUpload days
         // this includes treatments in with treatmentDeleted = true
         let treatmentsToSync = treatmentEntryAccessor.getLatestTreatments(limit: ConstantsNightscout.maxTreatmentsToUpload)
+        
+        // An upload whose outcome is unknown is never posted blindly again: ask Nightscout
+        // whether it arrived first, then continue with the existing upload/download/delete steps.
+        resolveUnconfirmedTreatmentUploads(in: treatmentsToSync) { [weak self] in
+            self?.uploadDownloadAndDeleteTreatments(treatmentsToSync)
+        }
+    }
+    
+    /// The upstream treatment sync steps, run after unconfirmed uploads were checked.
+    private func uploadDownloadAndDeleteTreatments(_ treatmentsToSync: [TreatmentEntry]) {
+        /// to keep track if one of the downloads resulted in creation or update of treatments
+        var treatmentsLocallyCreatedOrUpdated = false
         
         // **************************************************************************************************
         // start with uploading treatments that are in status not uploaded and have no id yet (ie never uploaded to NS before) - and off course not deleted
         // **************************************************************************************************
         trace("in syncWithNightscout, calling uploadTreatmentsToNightscout", log: oslog, category: ConstantsLog.categoryNightscoutSyncManager, type: .debug)
         
-        uploadTreatmentsToNightscout(treatmentsToUpload: treatmentsToSync.filter { treatment in treatment.id == TreatmentEntry.EmptyId && !treatment.uploaded && !treatment.treatmentdeleted }) { nightscoutResult in
+        uploadTreatmentsToNightscout(treatmentsToUpload: treatmentsToSync.filter { treatment in treatment.id == TreatmentEntry.EmptyId && !treatment.uploaded && !treatment.treatmentdeleted && !self.treatmentUploadLedger.isUnconfirmed(treatment) }) { nightscoutResult in
             
             trace("in syncWithNightscout, uploadTreatmentsToNightscout result = %{public}@", log: self.oslog, category: ConstantsLog.categoryNightscoutSyncManager, type: .debug, nightscoutResult.description())
             
@@ -844,6 +856,57 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
                 UserDefaults.standard.nightscoutSyncRequired = false
             }
         }
+    }
+    
+    /// Asks Nightscout, one record at a time, whether each unconfirmed treatment upload
+    /// arrived. Found records adopt their server ID; records Nightscout confirms it does not
+    /// have become eligible to post again. A failed lookup leaves the record unconfirmed, so
+    /// this pass neither posts it again nor forgets it.
+    private func resolveUnconfirmedTreatmentUploads(in treatments: [TreatmentEntry], completion: @escaping () -> Void) {
+        var remaining = treatments.filter { treatment in
+            treatment.id == TreatmentEntry.EmptyId && !treatment.uploaded && treatmentUploadLedger.isUnconfirmed(treatment)
+        }
+        guard !remaining.isEmpty else {
+            completion()
+            return
+        }
+        
+        trace("in resolveUnconfirmedTreatmentUploads, %{public}@ unconfirmed treatment uploads to check", log: oslog, category: ConstantsLog.categoryNightscoutSyncManager, type: .info, remaining.count.description)
+        
+        func checkNext() {
+            guard let treatment = remaining.first else {
+                coreDataManager.saveChanges()
+                completion()
+                return
+            }
+            remaining.removeFirst()
+            
+            guard let sent = treatmentUploadLedger.sentFingerprint(for: treatment) else {
+                checkNext()
+                return
+            }
+            
+            let queries = [
+                URLQueryItem(name: "find[created_at][$gte]", value: sent.date.addingTimeInterval(-1).ISOStringFromDate()),
+                URLQueryItem(name: "find[created_at][$lte]", value: sent.date.addingTimeInterval(1).ISOStringFromDate()),
+                URLQueryItem(name: "count", value: "20")
+            ]
+            
+            performHTTPRequest(path: nightscoutTreatmentPath, queries: queries, httpMethod: "GET") { [weak self] data, result in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if result.successFull(), let data, let responses = try? TreatmentNSResponse.arrayFromData(data) {
+                        let outcome = TreatmentSyncReconciler.resolveUnconfirmed(treatment, lookup: responses, ledger: self.treatmentUploadLedger)
+                        trace("in resolveUnconfirmedTreatmentUploads, outcome = %{public}@", log: self.oslog, category: ConstantsLog.categoryNightscoutSyncManager, type: .info, outcome == .adopted ? "found at Nightscout" : "not at Nightscout")
+                    } else {
+                        trace("in resolveUnconfirmedTreatmentUploads, lookup failed; upload stays unconfirmed", log: self.oslog, category: ConstantsLog.categoryNightscoutSyncManager, type: .info)
+                    }
+                    checkNext()
+                }
+            }
+        }
+        
+        checkNext()
     }
     
     @MainActor private func deleteBgReadingEntriesAtNightscout(fromTimeStamp: Date, toTimeStamp: Date) async {
@@ -1766,6 +1829,10 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
                         }
                         trace("in uploadDataAndGetResponse, finished upload", log: self.oslog, category: ConstantsLog.categoryNightscoutSyncManager, type: .debug)
                         
+                        if path == self.nightscoutTreatmentPath {
+                            TreatmentSyncHealth.record(statusCode: error == nil ? (response as? HTTPURLResponse)?.statusCode : nil)
+                        }
+                        
                         var dataAsString = "NO DATA RECEIVED"
                         if let data = data {
                             if let text = String(bytes: data, encoding: .utf8) {
@@ -1900,6 +1967,10 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
         let dateFormatter = Date.ISODateFormatter()
         let treatmentsDictionaryRepresentation = treatmentsToUpload.map { $0.dictionaryRepresentationForNightscoutUpload(reuseDateFormatter: dateFormatter) }
         
+        // Remember exactly what is sent. Until it is acknowledged the outcome is unknown, and
+        // a later edit or deletion must not change how the acknowledgement is matched.
+        let sentFingerprints = Dictionary(treatmentsToUpload.map { ($0.objectID, treatmentUploadLedger.recordSending($0)) }, uniquingKeysWith: { first, _ in first })
+        
         // The responsedata will contain, in serialized json, the treatments ids assigned by the server.
         uploadDataAndGetResponse(dataToUpload: treatmentsDictionaryRepresentation, httpMethod: nil, path: nightscoutTreatmentPath) { (responseData: Data?, result: NightscoutResult) in
             
@@ -1922,7 +1993,7 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
                 if let treatmentNSresponses = try TreatmentNSResponse.arrayFromData(responseData) {
                     // run in main thread because TreatmenEntry instances are craeted or updated
                     self.coreDataManager.mainManagedObjectContext.performAndWait {
-                        let amount = self.checkIfUploaded(forTreatmentEntries: treatmentsToUpload, inTreatmentNSResponses: treatmentNSresponses)
+                        let amount = TreatmentSyncReconciler.adoptCreated(treatmentsToUpload, responses: treatmentNSresponses, ledger: self.treatmentUploadLedger, sent: sentFingerprints)
                         
                         trace("in uploadTreatmentsToNightscout, %{public}@ treatmentEntries uploaded", log: self.oslog, category: ConstantsLog.categoryNightscoutSyncManager, type: .debug, amount.description)
                         
@@ -2152,10 +2223,13 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
             }
         }
         
+        // An edit made while this PUT is in flight must still be sent afterwards.
+        let sentFingerprint = TreatmentSyncFingerprint(treatmentToUpdate)
+        
         uploadDataAndGetResponse(dataToUpload: treatmentToUploadToNightscoutAsDictionary, httpMethod: "PUT", path: nightscoutTreatmentPath) { (_: Data?, nightscoutResult: NightscoutResult) in
             self.coreDataManager.mainManagedObjectContext.performAndWait {
                 if nightscoutResult.successFull() {
-                    treatmentToUpdate.uploaded = true
+                    TreatmentSyncReconciler.acknowledgeUpdate(treatmentToUpdate, sent: sentFingerprint)
                     self.coreDataManager.saveChanges()
                 }
             }
@@ -2342,30 +2416,9 @@ public class NightscoutSyncManager: NSObject, ObservableObject {
     ///
     /// - !! does not save to coredata
     private func checkIfUploaded(forTreatmentEntries treatmentEntries: [TreatmentEntry], inTreatmentNSResponses treatmentNSResponses: [TreatmentNSResponse]) -> Int {
-        // used to trace how many new treatmenEntries are created
-        var amountOfNewTreatmentEntries = 0
-        
-        for treatmentEntry in treatmentEntries {
-            if !treatmentEntry.uploaded && treatmentEntry.id == TreatmentEntry.EmptyId {
-                for treatmentNSResponse in treatmentNSResponses {
-                    if treatmentNSResponse.matchesTreatmentEntry(treatmentEntry) {
-                        // Found the treatment
-                        treatmentEntry.uploaded = true
-                        
-                        // Sets the id
-                        treatmentEntry.id = treatmentNSResponse.id
-                        
-                        amountOfNewTreatmentEntries = amountOfNewTreatmentEntries + 1
-                        
-                        trace("in checkIfUploaded, set uploaded to true for TreatmentEntry with date %{public}@", log: oslog, category: ConstantsLog.categoryNightscoutSyncManager, type: .debug, treatmentNSResponse.createdAt.toStringForTrace(timeStyle: .full, dateStyle: .long))
-                        
-                        break
-                    }
-                }
-            }
-        }
-        
-        return amountOfNewTreatmentEntries
+        // Matches against the content that was sent where known, so a record edited or
+        // deleted after sending is neither re-posted nor marked as already in sync.
+        TreatmentSyncReconciler.adoptCreated(treatmentEntries, responses: treatmentNSResponses, ledger: treatmentUploadLedger)
     }
     
     /// Resolves existing IDs off-main, then creates missing treatments on main without saving.

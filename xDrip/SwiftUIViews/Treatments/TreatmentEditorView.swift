@@ -294,11 +294,16 @@ struct QuickTreatmentEntryView: View {
     @State private var foodChoice: FoodChoice?
     @State private var exerciseChoice: ExerciseChoice?
     @State private var exerciseType: AttentionContextEvent.ExerciseType?
+    @State private var longInsulinName = UserDefaults.standard.lastBasalInjectionInsulinDescription
     @State private var confirmation: String?
+    @State private var loggedInsulin = false
     @State private var contextSaveFailed = false
+
+    private let coreDataManager: CoreDataManager
 
     init(coreDataManager: CoreDataManager, onSaved: @escaping () -> Void) {
         self.onSaved = onSaved
+        self.coreDataManager = coreDataManager
         _fastInsulinWriter = StateObject(wrappedValue: TreatmentEditorViewModel(
             coreDataManager: coreDataManager,
             treatmentToEdit: nil
@@ -331,6 +336,10 @@ struct QuickTreatmentEntryView: View {
                 Section("Insulin") {
                     amountRow(title: "Fast insulin", amount: $fastInsulin, shortcuts: [2, 3, 4])
                     amountRow(title: "Long insulin", amount: $longInsulin, shortcuts: [10, 12, 14])
+                    if longAmount != nil {
+                        TextField("Long insulin name, e.g. Tresiba", text: $longInsulinName)
+                            .textInputAutocapitalization(.words)
+                    }
                 }
 
                 Section("Exercise") {
@@ -371,6 +380,15 @@ struct QuickTreatmentEntryView: View {
                     Section {
                         Label(confirmation, systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.green)
+                        if loggedInsulin {
+                            // Re-read while the sheet is open so the line follows the sync.
+                            TimelineView(.periodic(from: .now, by: 2)) { _ in
+                                let status = TreatmentSyncStatus.current(coreDataManager: coreDataManager)
+                                Text(status.message)
+                                    .font(.footnote)
+                                    .foregroundStyle(status.isProblem ? Color.orange : Color(.colorSecondary))
+                            }
+                        }
                     }
                 }
             }
@@ -417,8 +435,13 @@ struct QuickTreatmentEntryView: View {
 
     private var fastAmount: Double? { normalizedAmount(fastInsulin) }
     private var longAmount: Double? { normalizedAmount(longInsulin) }
+    private var trimmedLongInsulinName: String {
+        longInsulinName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
     private var canLog: Bool {
-        fastAmount != nil || longAmount != nil || foodChoice != nil || exerciseChoice != nil
+        let hasSomething = fastAmount != nil || longAmount != nil || foodChoice != nil || exerciseChoice != nil
+        // Long-acting insulin is stored as a basal injection, which needs the insulin's name.
+        return hasSomething && (longAmount == nil || !trimmedLongInsulinName.isEmpty)
     }
 
     private func normalizedAmount(_ value: String) -> Double? {
@@ -429,25 +452,37 @@ struct QuickTreatmentEntryView: View {
     }
 
     private func log() {
-        guard saveContext() else {
-            contextSaveFailed = true
-            return
-        }
-
+        // Prepare and validate every insulin entry before saving anything, so one invalid
+        // entry cannot leave the others half-logged.
         if let fastAmount {
             fastInsulinWriter.selectedType = .Insulin
             fastInsulinWriter.selectedDate = occurredAt
             fastInsulinWriter.enteredValue = String(fastAmount)
-            guard fastInsulinWriter.saveTreatment() else { return }
+            guard fastInsulinWriter.canSaveTreatment else { return }
         }
 
         if let longAmount {
             longInsulinWriter.selectedType = .BasalInjection
             longInsulinWriter.selectedDate = occurredAt
             longInsulinWriter.enteredValue = String(longAmount)
+            longInsulinWriter.enteredInsulinDescription = trimmedLongInsulinName
+            guard longInsulinWriter.canSaveTreatment else { return }
+        }
+
+        guard saveContext() else {
+            contextSaveFailed = true
+            return
+        }
+
+        if fastAmount != nil {
+            guard fastInsulinWriter.saveTreatment() else { return }
+        }
+
+        if longAmount != nil {
             guard longInsulinWriter.saveTreatment() else { return }
         }
 
+        loggedInsulin = fastAmount != nil || longAmount != nil
         confirmation = "Logged"
         onSaved()
     }

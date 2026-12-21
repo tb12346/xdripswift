@@ -213,7 +213,8 @@ public final class CoreDataManager {
                 if self.mainManagedObjectContext.hasChanges {
                     // A child-context save can leave new peripherals with temporary IDs even after
                     // the parent commits. History callbacks retain these objects and require stable IDs.
-                    let peripherals = self.mainManagedObjectContext.insertedObjects.filter { $0 is BLEPeripheral && $0.objectID.isTemporaryID }
+                    // Treatments need them too: unconfirmed Nightscout uploads are tracked by object ID.
+                    let peripherals = self.mainManagedObjectContext.insertedObjects.filter { ($0 is BLEPeripheral || $0 is TreatmentEntry) && $0.objectID.isTemporaryID }
                     if !peripherals.isEmpty {
                         try self.mainManagedObjectContext.obtainPermanentIDs(for: Array(peripherals))
                     }
@@ -272,7 +273,8 @@ public final class CoreDataManager {
                 if self.mainManagedObjectContext.hasChanges {
                     // A child-context save can leave new peripherals with temporary IDs even after
                     // the parent commits. History callbacks retain these objects and require stable IDs.
-                    let peripherals = self.mainManagedObjectContext.insertedObjects.filter { $0 is BLEPeripheral && $0.objectID.isTemporaryID }
+                    // Treatments need them too: unconfirmed Nightscout uploads are tracked by object ID.
+                    let peripherals = self.mainManagedObjectContext.insertedObjects.filter { ($0 is BLEPeripheral || $0 is TreatmentEntry) && $0.objectID.isTemporaryID }
                     if !peripherals.isEmpty {
                         try self.mainManagedObjectContext.obtainPermanentIDs(for: Array(peripherals))
                     }

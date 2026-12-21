@@ -18,7 +18,10 @@ struct AttentionEngineDebugView: View {
     @State private var nightscoutMessage: String?
     @State private var hasSavedNightscoutConnection = AttentionReadOnlyNightscout.shared.wasConfigured
 
+    private let coreDataManager: CoreDataManager
+
     init(coreDataManager: CoreDataManager) {
+        self.coreDataManager = coreDataManager
         source = AttentionEngineObservationDataSource(coreDataManager: coreDataManager)
     }
 
@@ -33,12 +36,18 @@ struct AttentionEngineDebugView: View {
                     Text("Phone installations signed with a free Apple account expire after seven days and need rebuilding from your Mac. NFC sensor scanning is disabled. Keep Zukka running independently. This label identifies the build variant, not verified signing or phone readiness.")
                         .font(.footnote).foregroundStyle(.secondary)
                     #endif
-                    Text("Keep Zukka active as your safety app. This build also contains existing xDrip alerts; their settings remain separate. Optional Attention prompts can be enabled below. Short reminders are not implemented yet.")
+                    Text("Keep Zukka active as your safety app. This build also contains existing xDrip alerts; their settings remain separate. Optional Attention prompts, with a one-off 10-minute reminder, can be enabled below.")
                         .font(.footnote).foregroundStyle(.secondary)
                     LabeledContent("Glucose mode", value: UserDefaults.standard.isMaster ? "Direct sensor — not configured for companion use" : "Follower: \(UserDefaults.standard.followerDataSourceType.description)")
                     Text("For the companion trial, use the verified follower setup, not a second sensor pairing. The historical replay connection below is separate from live data. Do not import your Zukka backup or log the same treatment in both apps.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Text("Local treatment logging is not proof that Nightscout received it. Verify write access and the round trip before relying on one-app logging; the research read-only token cannot upload treatments.")
+                    TimelineView(.periodic(from: .now, by: 5)) { _ in
+                        let status = TreatmentSyncStatus.current(coreDataManager: coreDataManager)
+                        Label(status.message, systemImage: status.isProblem ? "exclamationmark.triangle" : "arrow.up.circle")
+                            .font(.footnote)
+                            .foregroundStyle(status.isProblem ? Color.orange : Color.secondary)
+                    }
+                    Text("Treatments are sent with the main Nightscout settings. A read-only token cannot upload them. Until a real round trip has been checked, confirm important entries on Nightscout.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Text("Isolated app storage · outward pump-system sharing disabled")
                         .font(.caption).foregroundStyle(.secondary)

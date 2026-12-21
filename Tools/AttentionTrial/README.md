@@ -213,6 +213,57 @@ alert type inside xDrip's alert system, with one snooze, one set of thresholds a
 branded alarm notification. That is a deliberate change to the core alert code and needs its own
 safety review. It is not part of the trial.
 
+## One-app logging and reliable sync (roadmap M3) — 2026-12-21
+
+Treatment upload already existed upstream (create, update, delete through the
+main Nightscout settings). M3 fixes the cases where it could leave Nightscout
+wrong, and says honestly whether a logged treatment has arrived.
+
+Fixed in `NightscoutSyncManager` with `TreatmentSyncReliability.swift`:
+
+- **Edit during an upload.** Upstream matched the reply against the edited
+  record, found nothing and posted it again (a duplicate). The reply is now
+  matched against what was sent; the server ID is kept and the edit is sent as
+  an update.
+- **Undo during an upload.** Upstream marked the deleted record as uploaded, so
+  the DELETE was never sent and the record stayed on Nightscout. It now keeps
+  the server ID and sends the deletion.
+- **Edit during an update.** A second edit made while a PUT is in flight is no
+  longer marked as sent.
+- **Lost reply.** A POST without a usable reply is recorded in a persisted
+  ledger and never posted blindly again. The next sync asks Nightscout for a
+  record at that time (±1 s): if it is there, its ID is adopted; only if
+  Nightscout confirms it is missing is it posted again. A failed lookup leaves
+  it waiting. An undo is applied to the found record; an undo of a record that
+  never arrived needs nothing.
+- New treatments get permanent Core Data IDs at save (the same fix upstream
+  already uses for Bluetooth peripherals), so the ledger can recognise them.
+
+Quick logger: Long insulin is stored as upstream's basal injection, which needs
+the insulin's name. The rebase left this out, so a long-insulin log failed
+silently. There is now a name field (prefilled with the last one), and every
+entry is checked before anything is saved, so a log is never half-written.
+
+Status line (quick logger after Log, and the Attention screen): one of *upload
+off*, *nothing waiting*, *confirmed by Nightscout*, *n waiting*, *last attempt
+failed, will retry*, or *refused: the token needs write access* (HTTP 401/403).
+No glucose, dose or advice.
+
+Evidence: `TreatmentSyncReliabilityTests` (21 tests) runs create, edit, undo,
+lost-request, lost-reply, retry, restart and duplicate cases against an
+in-memory Nightscout that stores the real upload body and answers in
+Nightscout's JSON shape. It drives the reconciler in the sync manager's order,
+not the manager's networking itself. The trial suite (`build.sh test`, now
+including these tests) passes; normal and trial simulator builds succeed; the
+frozen engine and packaging checks pass. In the simulator a long-insulin log
+with a name saved and showed "Nightscout upload is off".
+`BasalInjectionTests` has two upstream BG Check date failures that also fail on
+the previous commit; they are not part of the trial suite.
+
+Not verified: a real Nightscout round trip. That needs a write-enabled token and
+the user's explicit go-ahead, and must use a real treatment, never a fake one.
+Ate/Exercise context mirroring is unchanged.
+
 ## Phone provisioning — 2026-10-28
 
 The phone is paired with Developer Mode enabled. With explicit user authorization,
