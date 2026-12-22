@@ -3337,6 +3337,10 @@ extension RootApplicationCoordinator: @preconcurrency UNUserNotificationCenterDe
             completionHandler(AttentionNotificationDelivery.shared.shouldPresent(identifier: notification.request.identifier) ? [.banner, .list, .sound] : [])
             return
         }
+        if notification.request.identifier.hasPrefix(AttentionTrialRenewal.notificationPrefix) {
+            completionHandler([.banner, .list, .sound])
+            return
+        }
         if notification.request.identifier == ConstantsNotifications.NotificationIdentifiersForCalibration.dexcomG6InitialCalibrationRequest {
             presentDexcomG6InitialCalibration()
             completionHandler([])
@@ -3391,6 +3395,9 @@ extension RootApplicationCoordinator: @preconcurrency UNUserNotificationCenterDe
         }
         
         if AttentionNotificationDelivery.shared.handleResponse(identifier: response.notification.request.identifier, action: response.actionIdentifier) {
+            return
+        }
+        if response.notification.request.identifier.hasPrefix(AttentionTrialRenewal.notificationPrefix) {
             return
         }
         if response.notification.request.identifier == ConstantsNotifications.NotificationIdentifiersForCalibration.dexcomG6InitialCalibrationRequest {

@@ -118,6 +118,10 @@ final class AttentionShadowRuntime: ObservableObject {
         }
     }
 
+    /// The retained journal in order, for the daily review. Replaying it through a fresh
+    /// frozen engine reproduces every past decision exactly.
+    var journalEvents: [Event] { events.compactMap(\.event) }
+
     func configure(coreDataManager: CoreDataManager) {
         if snapshot == nil {
             let source = AttentionShadowFactsSource(coreDataManager: coreDataManager)

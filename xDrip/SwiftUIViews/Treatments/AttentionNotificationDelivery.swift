@@ -74,6 +74,7 @@ final class AttentionNotificationDelivery: ObservableObject {
     static let reminderPrefix = prefix + "reminder."
     static let reminderCategoryID = "com.diabetesattention.trial.category.reminder.v1"
     static let remindActionID = "com.diabetesattention.trial.remind.v1"
+    static let setupCategoryID = "com.diabetesattention.trial.category.setup.v1"
     /// Explicit user choice, not a clinical threshold. Reminders are one-shot.
     static let reminderInterval: TimeInterval = 10 * 60
     private static let reminderExpiryGrace: TimeInterval = 5 * 60
@@ -82,15 +83,22 @@ final class AttentionNotificationDelivery: ObservableObject {
             actions: [UNNotificationAction(identifier: openActionID, title: "Open", options: [.foreground, .authenticationRequired]),
                       // Runs in the background: it only schedules a reminder and records nothing.
                       UNNotificationAction(identifier: remindActionID, title: "Remind in 10 min", options: [])],
-            intentIdentifiers: [], options: [])
+            // Custom dismiss lets the daily review tell "swiped away" from "never answered".
+            intentIdentifiers: [], options: [.customDismissAction])
     }
     /// Reminders offer Open only, so a reminder cannot be chained into endless snoozing.
     static var reminderCategory: UNNotificationCategory {
         UNNotificationCategory(identifier: reminderCategoryID,
             actions: [UNNotificationAction(identifier: openActionID, title: "Open", options: [.foreground, .authenticationRequired])],
+            intentIdentifiers: [], options: [.customDismissAction])
+    }
+    /// A setup test cannot create a reminder, so it offers Open only rather than a button that does nothing.
+    static var setupCategory: UNNotificationCategory {
+        UNNotificationCategory(identifier: setupCategoryID,
+            actions: [UNNotificationAction(identifier: openActionID, title: "Open", options: [.foreground, .authenticationRequired])],
             intentIdentifiers: [], options: [])
     }
-    static var categories: [UNNotificationCategory] { [category, reminderCategory] }
+    static var categories: [UNNotificationCategory] { [category, reminderCategory, setupCategory] }
     static var availableInBuild: Bool {
         #if ATTENTION_TRIAL
         return true
@@ -103,6 +111,7 @@ final class AttentionNotificationDelivery: ObservableObject {
     @Published private(set) var status = "Attention notifications off"
     @Published var openQuickLogger = false
     private let defaults: UserDefaults
+    private let log: AttentionPromptLog
     private let transport: AttentionNotificationTransport
     private let clock: () -> Double
     private let available: Bool
@@ -126,9 +135,11 @@ final class AttentionNotificationDelivery: ObservableObject {
          transport: AttentionNotificationTransport? = nil,
          clock: @escaping () -> Double = { Date().timeIntervalSince1970 },
          available: Bool = AttentionNotificationDelivery.availableInBuild,
+         log: AttentionPromptLog? = nil,
          runInBackground: @escaping (@escaping (@escaping () -> Void) -> Void) -> Void = AttentionNotificationDelivery.systemBackgroundRunner) {
         self.runInBackground = runInBackground
         self.defaults = defaults
+        self.log = log ?? AttentionPromptLog(defaults: defaults)
         self.transport = transport ?? SystemAttentionNotificationTransport()
         self.clock = clock
         self.available = available
@@ -195,8 +206,10 @@ final class AttentionNotificationDelivery: ObservableObject {
             // Only fresh, reliable evidence cancels. Stale or unreliable data is unknown, never safe.
             cancelReminder()
             cancelledReminder = true
+            log.record(.reminderCancelled, at: clock(), detail: "recovery")
         }
         guard observation.isCurrent(at: clock()) else {
+            if let currentID, !currentID.hasPrefix(Self.setupPrefix) { log.record(.cleared, at: clock()) }
             cancelCurrent()
             status = cancelledReminder ? "On · reminder cancelled after recovery"
                                        : "On · no current eligible episode; previous Attention prompt cleared"
@@ -209,6 +222,7 @@ final class AttentionNotificationDelivery: ObservableObject {
         lastAttempt = observation.at
         defaults.set(lastAttempt, forKey: attemptKey)
         cancelCurrent()
+        if reminderID != nil { log.record(.reminderCancelled, at: clock(), detail: "superseded") }
         cancelReminder() // a newer engine prompt (e.g. worsening) supersedes a pending reminder
         let identifier = Self.prefix + UUID().uuidString
         currentID = identifier
@@ -219,6 +233,7 @@ final class AttentionNotificationDelivery: ObservableObject {
             guard self.isStillEligible(token: token) else { self.removeAttempt(identifier); return }
             guard permitted else {
                 self.removeAttempt(identifier)
+                self.log.record(.failed, at: self.clock(), detail: "permission")
                 self.status = "Permission unavailable · no Attention notification scheduled"
                 return
             }
@@ -234,8 +249,10 @@ final class AttentionNotificationDelivery: ObservableObject {
                 guard self.isStillEligible(token: token) else { self.removeAttempt(identifier); return }
                 if error != nil {
                     self.removeAttempt(identifier)
+                    self.log.record(.failed, at: self.clock(), detail: "ios")
                     self.status = "Scheduling failed · no delivery confirmed; a new engine decision can try again"
                 } else {
+                    self.log.record(.submitted, at: self.clock(), detail: observation.decision.rawValue)
                     self.status = "Submitted to iOS · display or response not yet confirmed"
                 }
             }
@@ -262,12 +279,12 @@ final class AttentionNotificationDelivery: ObservableObject {
             let content = UNMutableNotificationContent()
             content.title = "Attention setup test"
             content.body = "Test only — no glucose situation was detected. Open checks the quick-logging route without recording anything."
-            content.categoryIdentifier = Self.categoryID
+            content.categoryIdentifier = Self.setupCategoryID
             content.sound = .default
             self.transport.add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { [weak self] error in
                 guard let self else { return }
                 guard self.generation == token else { self.removeAttempt(id); return }
-                if error != nil { self.removeAttempt(id) }
+                if error != nil { self.removeAttempt(id) } else { self.log.record(.setupTest, at: self.clock()) }
                 self.status = error == nil ? "Setup test submitted to iOS · live opt-in unchanged" : "Setup test could not be scheduled"
             }
         }
@@ -282,9 +299,16 @@ final class AttentionNotificationDelivery: ObservableObject {
             scheduleReminder(fromPrompt: identifier)
             return true
         }
+        let wasReminder = identifier == reminderID || identifier.hasPrefix(Self.reminderPrefix)
+        let isSetup = identifier.hasPrefix(Self.setupPrefix)
         removeAttempt(identifier)
         if identifier == reminderID { clearReminderState() }
-        if action == Self.openActionID || action == UNNotificationDefaultActionIdentifier {
+        let opened = action == Self.openActionID || action == UNNotificationDefaultActionIdentifier
+        if !isSetup {
+            if opened { log.record(wasReminder ? .reminderOpened : .opened, at: clock()) }
+            else if action == UNNotificationDismissActionIdentifier { log.record(.dismissed, at: clock(), detail: wasReminder ? "reminder" : "") }
+        }
+        if opened {
             openQuickLogger = true
             status = "Opened logging · no treatment recorded by this action"
         }
@@ -331,6 +355,7 @@ final class AttentionNotificationDelivery: ObservableObject {
                     self.dropReminder(id)
                     self.status = "Reminder could not be scheduled · open the app to review"
                 } else {
+                    self.log.record(.reminderScheduled, at: self.clock())
                     self.status = "Reminder scheduled for 10 minutes · not a fresh assessment"
                 }
             }

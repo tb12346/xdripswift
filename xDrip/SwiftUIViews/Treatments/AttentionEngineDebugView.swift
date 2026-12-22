@@ -31,6 +31,16 @@ struct AttentionEngineDebugView: View {
                 #if ATTENTION_TRIAL
                 Section("Phone companion trial") {
                     Text("V7 interface · frozen C-v1 engine · \(delivery.enabled ? "Attention notifications on" : "shadow only")")
+                    NavigationLink {
+                        AttentionDailyReviewView()
+                    } label: {
+                        Label("Daily review", systemImage: "calendar")
+                    }
+                    if let expiry = AttentionTrialRenewal.expiry {
+                        Text(AttentionTrialRenewal.message(expiry: expiry, now: .now))
+                            .font(.footnote)
+                            .foregroundStyle(expiry.timeIntervalSinceNow < 2 * 86400 ? Color.orange : Color.secondary)
+                    }
                     #if ATTENTION_TRIAL_FREE
                     LabeledContent("Build", value: "Free-account trial")
                     Text("Phone installations signed with a free Apple account expire after seven days and need rebuilding from your Mac. NFC sensor scanning is disabled. Keep Zukka running independently. This label identifies the build variant, not verified signing or phone readiness.")
@@ -47,7 +57,7 @@ struct AttentionEngineDebugView: View {
                             .font(.footnote)
                             .foregroundStyle(status.isProblem ? Color.orange : Color.secondary)
                     }
-                    Text("Treatments are sent with the main Nightscout settings. A read-only token cannot upload them. Until a real round trip has been checked, confirm important entries on Nightscout.")
+                    Text("As a follower on a read-only token, treatments you log here stay on this phone and are used as Attention context only. Keep logging where you do now; the trial reads treatments that reach Nightscout.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Text("Isolated app storage · outward pump-system sharing disabled")
                         .font(.caption).foregroundStyle(.secondary)

@@ -12,6 +12,10 @@
 		7E7760013000000100000003 /* SensorExpiryReminderManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E7760013000000100000004 /* SensorExpiryReminderManagerTests.swift */; };
 		A77E00000000000000000001 /* TreatmentSyncReliability.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77E00000000000000000002 /* TreatmentSyncReliability.swift */; };
 		A77E00000000000000000003 /* TreatmentSyncReliabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77E00000000000000000004 /* TreatmentSyncReliabilityTests.swift */; };
+		A77E00000000000000000005 /* AttentionPromptLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77E00000000000000000006 /* AttentionPromptLog.swift */; };
+		A77E00000000000000000007 /* AttentionDailyReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77E00000000000000000008 /* AttentionDailyReview.swift */; };
+		A77E00000000000000000009 /* AttentionTrialRenewal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77E0000000000000000000A /* AttentionTrialRenewal.swift */; };
+		A77E0000000000000000000B /* AttentionDailyReviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77E0000000000000000000C /* AttentionDailyReviewTests.swift */; };
 		A77D00000000000000000001 /* AttentionNotificationDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77D00000000000000000002 /* AttentionNotificationDelivery.swift */; };
 		A77D00000000000000000003 /* AttentionNotificationDeliveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77D00000000000000000004 /* AttentionNotificationDeliveryTests.swift */; };
 		07ECB18D91AE096E637D1393 /* AlertsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 763EFF5D128BB4E856D0EB5A /* AlertsSettingsView.swift */; };
@@ -1030,6 +1034,10 @@
 		0FF0721330F7432C937F01C6 /* DirectWatchSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectWatchSetupView.swift; sourceTree = "<group>"; };
 		A77E00000000000000000002 /* TreatmentSyncReliability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = xDrip/Managers/Nightscout/TreatmentSyncReliability.swift; sourceTree = SOURCE_ROOT; };
 		A77E00000000000000000004 /* TreatmentSyncReliabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "xDrip Tests/TreatmentSyncReliabilityTests.swift"; sourceTree = SOURCE_ROOT; };
+		A77E00000000000000000006 /* AttentionPromptLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = xDrip/SwiftUIViews/Treatments/AttentionPromptLog.swift; sourceTree = SOURCE_ROOT; };
+		A77E00000000000000000008 /* AttentionDailyReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = xDrip/SwiftUIViews/Treatments/AttentionDailyReview.swift; sourceTree = SOURCE_ROOT; };
+		A77E0000000000000000000A /* AttentionTrialRenewal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = xDrip/SwiftUIViews/Treatments/AttentionTrialRenewal.swift; sourceTree = SOURCE_ROOT; };
+		A77E0000000000000000000C /* AttentionDailyReviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "xDrip Tests/AttentionDailyReviewTests.swift"; sourceTree = SOURCE_ROOT; };
 		A77D00000000000000000002 /* AttentionNotificationDelivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = xDrip/SwiftUIViews/Treatments/AttentionNotificationDelivery.swift; sourceTree = SOURCE_ROOT; };
 		A77D00000000000000000004 /* AttentionNotificationDeliveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "xDrip Tests/AttentionNotificationDeliveryTests.swift"; sourceTree = SOURCE_ROOT; };
 		102D337E1C2160C7B03D5184 /* AlertTypesSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlertTypesSettingsView.swift; sourceTree = "<group>"; };
@@ -3256,6 +3264,10 @@
 				A77D00000000000000000002 /* AttentionNotificationDelivery.swift */,
 				A77E00000000000000000002 /* TreatmentSyncReliability.swift */,
 				A77E00000000000000000004 /* TreatmentSyncReliabilityTests.swift */,
+				A77E00000000000000000006 /* AttentionPromptLog.swift */,
+				A77E00000000000000000008 /* AttentionDailyReview.swift */,
+				A77E0000000000000000000A /* AttentionTrialRenewal.swift */,
+				A77E0000000000000000000C /* AttentionDailyReviewTests.swift */,
 				A77D00000000000000000004 /* AttentionNotificationDeliveryTests.swift */,
 				A77B00000000000000000011 /* xDrip Tests/AttentionShadowRuntimeTests.swift */,
 			);
@@ -4884,6 +4896,7 @@
 				A77B00000000000000000010 /* xDrip Tests/AttentionShadowRuntimeTests.swift in Sources */,
 				A77D00000000000000000003 /* AttentionNotificationDeliveryTests.swift in Sources */,
 				A77E00000000000000000003 /* TreatmentSyncReliabilityTests.swift in Sources */,
+				A77E0000000000000000000B /* AttentionDailyReviewTests.swift in Sources */,
 				4D7D00023016000200000001 /* BluetoothPeripheralDisplayStatusTests.swift in Sources */,
 				B1E511022026091100000001 /* BluetoothSignalStrengthTests.swift in Sources */,
 				4D800004301F000100000001 /* Libre2FrameAssemblerTests.swift in Sources */,
@@ -4934,6 +4947,9 @@
 				A77B00000000000000000008 /* xDrip/SwiftUIViews/Treatments/AttentionShadowRuntime.swift in Sources */,
 				A77D00000000000000000001 /* AttentionNotificationDelivery.swift in Sources */,
 				A77E00000000000000000001 /* TreatmentSyncReliability.swift in Sources */,
+				A77E00000000000000000005 /* AttentionPromptLog.swift in Sources */,
+				A77E00000000000000000007 /* AttentionDailyReview.swift in Sources */,
+				A77E00000000000000000009 /* AttentionTrialRenewal.swift in Sources */,
 				4D7A00023014000100000001 /* TroubleshootingLog.swift in Sources */,
 				4D7A00043014000100000001 /* TroubleshootingLogView.swift in Sources */,
 				A50000010000000000000001 /* OnlineHelp.swift in Sources */,

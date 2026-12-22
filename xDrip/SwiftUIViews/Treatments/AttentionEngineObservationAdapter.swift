@@ -70,6 +70,9 @@ final class AttentionEngineShadowRecorder {
         guard observers.isEmpty else { return }
         source = AttentionEngineObservationDataSource(coreDataManager: coreDataManager)
         AttentionShadowRuntime.shared.configure(coreDataManager: coreDataManager)
+        #if ATTENTION_TRIAL
+        AttentionTrialRenewal.scheduleWarnings()
+        #endif
         let center = NotificationCenter.default
         // Context store posts while holding its lock. Defer reads until that write returns.
         observers.append(Self.observeAsynchronously(on: center, name: .attentionContextDidChange) { [weak self] in

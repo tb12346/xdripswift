@@ -349,3 +349,44 @@ provisioning was attempted. Build/test completion does not remove that blocker.
 The user confirmed their separate Zukka app comes from the App Store. Its
 publisher's signing access is not available to this project; the trial needs
 its own authorized development setup, without altering that Zukka installation.
+
+## Daily review and renewal warning (roadmap M4, first part) — 2026-12-22
+
+The trial is a follower on a read-only Nightscout token. Treatments logged in the trial stay
+on the phone as Attention context; treatments logged elsewhere reach it through Nightscout.
+A Nightscout write round trip is not part of the trial.
+
+What this adds:
+
+- **Prompt outcome log.** Each Attention notification now records what happened to it: sent
+  (notify or escalate), could not send, withdrawn because the episode ended, opened, swiped
+  away, reminder scheduled, reminder cancelled, reminder opened, setup test. Times and outcomes
+  only, with no glucose, dose or context. Kept in UserDefaults (`attentionPromptLog.v1`, bounded
+  to 2,000 entries) so outcomes that arrive while the phone is locked are kept. Live prompt and
+  reminder categories now use `customDismissAction`, so a swipe-away is reported.
+- **Daily review screen** (Attention Engine → Daily review). For each of the last 14 days:
+  hours the engine was demonstrably running (inputs no more than 15 minutes apart), longest
+  gap, readings received, episodes started, how often the engine wanted to prompt (and how
+  many overnight, 23:00–07:00), and what happened to prompts actually sent. Decisions are
+  recomputed by replaying the retained journal through the frozen engine, so no second record
+  of decisions is stored. Days with no observations say so; unmonitored time is unknown, never
+  shown as fine.
+- **Setup test offers Open only.** It used to show a Remind button that could never schedule
+  a reminder.
+- **Renewal warning.** The app reads its own provisioning profile's expiry, shows it in the
+  Attention screens and schedules notifications two days and one day before. No effect in
+  builds without a profile.
+- **`review/review-phone.sh`.** Copies the trial's data off a connected, unlocked phone into
+  `~/AttentionTrialData/pull-<time>` (owner-only, outside Git), replays it through the frozen
+  engine and writes `replay.txt` and `prompt-log.json` there. It refuses to write inside the
+  repository. Findings from those files stay in local notes, not in Git.
+
+Checks: trial suite 156 passed, 2 skipped, 0 failed (13 new tests in
+`AttentionDailyReviewTests`); frozen engine verified; packaging and phone bundle checks pass;
+free-account device build signed for JGG6DFVUTW and installed over the existing app (profile
+still expires 2026-12-28 21:43 UTC). Review screen checked in the simulator with a copy of the
+phone's journal.
+
+Still open for M4: a few more nights of background reliability on the phone; deciding what to
+do about repeat overnight prompts (the frozen C-v1 timing cannot be retuned; a change would be
+a new named policy with its own evidence); battery and reboot checks.

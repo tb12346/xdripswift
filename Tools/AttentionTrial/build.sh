@@ -44,6 +44,7 @@ case "$mode" in
                -only-testing:xdripTests/FollowerBackgroundKeepAliveManagerTests
                -only-testing:xdripTests/NightscoutFollowerGapFillTests
                -only-testing:xdripTests/TreatmentSyncReliabilityTests
+               -only-testing:xdripTests/AttentionDailyReviewTests
                -only-testing:xdripTests/RootHomeInteractionTests test) ;;
     *) echo 'Usage: bash Tools/AttentionTrial/build.sh simulator|test|unsigned-device|device' >&2; exit 2 ;;
 esac
