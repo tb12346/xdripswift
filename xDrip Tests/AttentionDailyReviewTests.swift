@@ -1,6 +1,6 @@
 import XCTest
 import UserNotifications
-import AttentionReplayCore
+import AttentionPolicyV2Core
 @testable import xdrip
 
 /// Roadmap M4: prompt outcomes are recorded, the daily review is honest about gaps,
@@ -152,7 +152,7 @@ final class AttentionDailyReviewTests: XCTestCase {
         for m in stride(from: 0.0, through: 40, by: 5) {
             events.append(.reading(Reading(start + m * 60, 250, receivedAt: start + m * 60)))
         }
-        var direct = try Engine(policy: Policy.reassessmentCandidates[0])
+        var direct = try Engine(policy: Policy.cV2)
         let expected = events.map { direct.process($0) }.filter { $0.decision.isPrompt }.count
         XCTAssertGreaterThan(expected, 0)
         let log: [AttentionPromptLogEntry] = [
@@ -171,6 +171,26 @@ final class AttentionDailyReviewTests: XCTestCase {
         XCTAssertEqual(day.dismissed, 1)
         XCTAssertEqual(day.noResponse, 1)
         XCTAssertEqual(day.setupTests, 1)
+    }
+
+    func testReviewCountsC2PromptsAndFrozenC1ComparisonSeparately() throws {
+        // A flat untreated 220 for 2 hours: C-v2 repeats every 45 min, frozen C-v1 every 90.
+        var events: [Event] = []
+        let start = dayStart + 12 * 3600
+        for m in stride(from: 0.0, through: 120, by: 5) {
+            events.append(.reading(Reading(start + m * 60, 220, receivedAt: start + m * 60)))
+        }
+        let day = try XCTUnwrap(AttentionDailyReview.build(events: events, log: [], now: start + 7300, calendar: utc).first)
+        XCTAssertEqual(day.enginePrompts, 3, "C-v2: 15, 60 and 105 minutes")
+        XCTAssertEqual(day.frozenPrompts, 2, "C-v1: 15 and 105 minutes")
+        XCTAssertEqual(day.frozenOvernightPrompts, 0)
+    }
+
+    func testPromptPolicyIsC2AndJournalIdentityIsUnchanged() {
+        XCTAssertEqual(AttentionShadowRuntime.promptPolicy.name, "C-v2-insulin-hold-projection")
+        // Existing on-device history must keep loading after the switch.
+        XCTAssertEqual(AttentionShadowRuntime.policyID, "C-v1-unseen-evaluation")
+        XCTAssertEqual(AttentionFrozenShadow.policyName, "C-bounded-reassessment")
     }
 
     // MARK: renewal

@@ -49,5 +49,7 @@ case "$mode" in
     *) echo 'Usage: bash Tools/AttentionTrial/build.sh simulator|test|unsigned-device|device' >&2; exit 2 ;;
 esac
 /bin/sh Tools/AttentionTrial/verify-frozen-engine.sh
+# C-v2 (the prompt rules) has its own synthetic tests; run them before the app suite.
+if [[ "$mode" == test ]]; then /usr/bin/xcrun swift test --package-path Packages/AttentionPolicyV2; fi
 # Deliberately no automatic provisioning/account changes and no installation.
 exec /usr/bin/xcodebuild "${args[@]}"

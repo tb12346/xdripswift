@@ -2,7 +2,7 @@ import Foundation
 import Combine
 import UserNotifications
 import UIKit
-import AttentionReplayCore
+import AttentionPolicyV2Core
 
 /// App-side delivery facts. Contains no dose, raw context or health text for notifications.
 struct AttentionDeliveryObservation {
@@ -17,9 +17,9 @@ struct AttentionDeliveryObservation {
     /// about whether an episode is active; stale or unreliable data is *unknown*.
     func isFresh(at now: Double) -> Bool {
         guard reliable, at.isFinite, now.isFinite, at <= now,
-              now - at <= Policy.reassessmentCandidates[0].maxGap,
+              now - at <= AttentionShadowRuntime.promptPolicy.maxGap,
               let observed = glucoseObservedAt, observed.isFinite, observed <= now,
-              now - observed <= Policy.reassessmentCandidates[0].maxGap else { return false }
+              now - observed <= AttentionShadowRuntime.promptPolicy.maxGap else { return false }
         return true
     }
 

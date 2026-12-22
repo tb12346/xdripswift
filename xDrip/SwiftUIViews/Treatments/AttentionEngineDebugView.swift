@@ -30,7 +30,7 @@ struct AttentionEngineDebugView: View {
             List {
                 #if ATTENTION_TRIAL
                 Section("Phone companion trial") {
-                    Text("V7 interface · frozen C-v1 engine · \(delivery.enabled ? "Attention notifications on" : "shadow only")")
+                    Text("V7 interface · C-v2 rules (C-v1 compared) · \(delivery.enabled ? "Attention notifications on" : "shadow only")")
                     NavigationLink {
                         AttentionDailyReviewView()
                     } label: {
@@ -66,13 +66,13 @@ struct AttentionEngineDebugView: View {
                     Toggle("Enable Attention prompts", isOn: Binding(get: { delivery.enabled }, set: { delivery.setEnabled($0) }))
                     Text(delivery.status).font(.footnote)
                     Button("Send clearly labelled setup test") { delivery.sendSetupTest() }
-                    Text("Off by default. Open takes you to the existing quick logger; it never records a treatment by itself. Prompts use provisional C-v1 rules, not dose advice. Turning this off clears only Attention prompts. Zukka and existing xDrip alerts are unchanged.")
+                    Text("Off by default. Open takes you to the existing quick logger; it never records a treatment by itself. Prompts use provisional C-v2 rules, not dose advice: they never suggest insulin. Turning this off clears only Attention prompts. Zukka and existing xDrip alerts are unchanged.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 #endif
                 Section("Engine observations") {
                     Label(delivery.enabled ? "Optional Attention prompts on" : "Attention notifications off", systemImage: delivery.enabled ? "bell" : "eye.slash")
-                    Text("Frozen candidate C-v1. Research only: decisions below describe what it would do, never instructions to take insulin.")
+                    Text("C-v2 rules, using only when insulin was logged (never how much). Decisions below describe what it would do, never instructions to take insulin. Frozen C-v1 is compared in the daily review.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Text(shadow.status).font(.footnote)
                     if let row = shadow.latest {
@@ -85,7 +85,7 @@ struct AttentionEngineDebugView: View {
                 }
                 Section("Existing xDrip IOB") {
                     Text(shadow.iobText)
-                    Text("Supplied by xDrip’s 7.1 provider. Shown alongside the decision, but it does not yet change the frozen timing-only policy. Missing IOB is unknown, not zero.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Supplied by xDrip’s 7.1 provider. Shown alongside the decision, but it does not change the timing-only rules. Missing IOB is unknown, not zero.").font(.footnote).foregroundStyle(.secondary)
                     if UserDefaults.standard.dataFlowPolicy.externalIOBSource == nil {
                         Picker("Match your phone’s insulin model", selection: $iobModel) {
                             Text("Not confirmed").tag("")

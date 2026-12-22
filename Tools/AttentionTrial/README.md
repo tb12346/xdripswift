@@ -390,3 +390,33 @@ phone's journal.
 Still open for M4: a few more nights of background reliability on the phone; deciding what to
 do about repeat overnight prompts (the frozen C-v1 timing cannot be retuned; a change would be
 a new named policy with its own evidence); battery and reboot checks.
+
+## C-v2 prompt rules (new named policy) — 2026-12-22
+
+Prompts now come from **C-v2** (`Packages/AttentionPolicyV2`, policy `C-v2-insulin-hold-projection`).
+Frozen C-v1 (`Packages/AttentionReplay`) is untouched, still fingerprint-verified on every build,
+and is replayed on the same journal in the daily review ("Old rules (C-v1) would have") for comparison
+only. C-v1 never sends anything. `AttentionFrozenShadow.swift` is the only app file that imports it.
+
+C-v2 uses only *when* insulin was logged, never the amount, IOB or carbs, and never suggests insulin:
+
+- **Untreated high** (no insulin in 4 h): first prompt after 15 min above the boundary, then repeats every
+  45 min while any reading is above it. A brief dip no longer restarts the clock.
+- **After logged insulin**: 45 min with no worsening or repeat prompts (an explicit Remind-in-10 still fires).
+  After that, worsening prompts resume. One check at 2 h: still above the boundary and not clearly falling
+  means a prompt. Then 90 min repeats, back to 45 min once the insulin is over 4 h old.
+- A repeat can be deferred while the 30-min trend is clearly heading back below the boundary. The deferral is
+  bounded to 60 min and can't be renewed.
+
+The values were chosen by local replay against the owner's history. The history and results stay in
+`~/AttentionTrialData` and are not in Git. This is engineering evidence from one person's data, not clinical
+validation. The live trial is the next check.
+
+Checks: `swift test --package-path Packages/AttentionPolicyV2` (synthetic cases, run by `build.sh test`), plus
+app tests showing the live delivery uses C-v2 repeat timing and that the journal identity is unchanged, so
+existing on-device history keeps loading.
+
+Tools:
+- `review/fetch-nightscout-history.py`: read-only. You type the address and token yourself, and the token is
+  hidden and never saved. It saves glucose and rapid-insulin *times* only to a new owner-only folder outside
+  Git.

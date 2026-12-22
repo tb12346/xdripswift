@@ -126,6 +126,21 @@ final class AttentionShadowRuntimeTests: XCTestCase {
     }
 
     @MainActor
+    func testLiveDeliveryUsesC2UntreatedRepeatTiming() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var delivered: [Double] = []
+        let runtime = AttentionShadowRuntime(file: file, protectedDataAvailable: { true }, snapshot: { now in
+            .init(readings: [.init(now.timeIntervalSince1970, 220, receivedAt: now.timeIntervalSince1970)], contexts: [])
+        }, delivery: { if $0.decision.isPrompt { delivered.append($0.at) } })
+        for minute in stride(from: 0.0, through: 70, by: 5) {
+            runtime.capture(now: Date(timeIntervalSince1970: 10_000 + minute * 60))
+        }
+        // Untreated flat high: first prompt at 15 min, C-v2 repeat at 60 (C-v1 would wait until 105).
+        XCTAssertEqual(delivered.map { ($0 - 10_000) / 60 }, [15, 60])
+    }
+
+    @MainActor
     func testLockBetweenAvailabilityCheckAndWriteRetriesAfterUnlock() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }

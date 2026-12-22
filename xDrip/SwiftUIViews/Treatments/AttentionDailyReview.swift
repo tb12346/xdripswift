@@ -1,10 +1,11 @@
 import Foundation
 import SwiftUI
-import AttentionReplayCore
+import AttentionPolicyV2Core
 
 /// One local day of the trial, for the M4 reliability and usefulness review.
-/// Decisions come from replaying the retained journal through the frozen engine;
-/// outcomes come from the prompt log. No glucose values are shown.
+/// Decisions come from replaying the retained journal through C-v2 (the prompt rules), with
+/// frozen C-v1 replayed alongside for comparison; outcomes come from the prompt log.
+/// No glucose values are shown.
 struct AttentionDayReview: Equatable, Identifiable {
     var day: Date
     var id: Date { day }
@@ -17,6 +18,9 @@ struct AttentionDayReview: Equatable, Identifiable {
     var episodesStarted: Int
     var enginePrompts: Int
     var engineOvernightPrompts: Int
+    /// What frozen C-v1 would have prompted on the same inputs (comparison only, never sent).
+    var frozenPrompts: Int = 0
+    var frozenOvernightPrompts: Int = 0
     var sent: Int
     var sentOvernight: Int
     var opened: Int
@@ -57,8 +61,10 @@ enum AttentionDailyReview {
 
     static func build(events: [Event], log: [AttentionPromptLogEntry], now: Double,
                       calendar: Calendar = .current, maxDays: Int = 14) -> [AttentionDayReview] {
-        guard var engine = try? Engine(policy: Policy.reassessmentCandidates[0]) else { return [] }
+        guard var engine = try? Engine(policy: AttentionShadowRuntime.promptPolicy) else { return [] }
         let rows = events.map { engine.process($0) }
+        var frozen = AttentionFrozenShadow()
+        let frozenPromptTimes = events.filter { frozen.wouldPrompt(.init($0)) }.map(\.at)
         let times = events.map(\.at).filter { $0.isFinite && $0 <= now }.sorted()
         guard let first = times.first ?? log.map(\.at).min() else { return [] }
 
@@ -100,6 +106,8 @@ enum AttentionDailyReview {
                 episodesStarted: episodeDay.values.filter(inDay).count,
                 enginePrompts: prompts.count,
                 engineOvernightPrompts: prompts.filter { isOvernight($0.at, calendar: calendar) }.count,
+                frozenPrompts: frozenPromptTimes.filter(inDay).count,
+                frozenOvernightPrompts: frozenPromptTimes.filter { inDay($0) && isOvernight($0, calendar: calendar) }.count,
                 sent: count(.submitted),
                 sentOvernight: count(.submitted) { isOvernight($0.at, calendar: calendar) },
                 opened: count(.opened),
@@ -143,7 +151,7 @@ struct AttentionDailyReviewView: View {
                 }
             }
             Section {
-                Text("Prompt outcomes are recorded from this version onwards. Earlier days show engine decisions only. Engine prompts can exceed prompts sent when notifications were off or a decision was already out of date.")
+                Text("Prompts come from the C-v2 rules: untreated highs repeat every 45 min; after insulin is logged, 45 min of quiet, then one check at 2 hours. Earlier days are replayed through C-v2, so they show what it would have done, not what was sent. \"Old rules\" is frozen C-v1 on the same data, for comparison only. Prompts wanted can exceed prompts sent when notifications were off or a decision was already out of date.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -160,7 +168,9 @@ struct AttentionDailyReviewView: View {
         }
         LabeledContent("Readings received", value: "\(day.readingsReceived)")
         LabeledContent("Episodes started", value: "\(day.episodesStarted)")
-        LabeledContent("Engine wanted to prompt", value: overnight(day.enginePrompts, day.engineOvernightPrompts))
+        LabeledContent("Rules wanted to prompt", value: overnight(day.enginePrompts, day.engineOvernightPrompts))
+        LabeledContent("Old rules (C-v1) would have", value: overnight(day.frozenPrompts, day.frozenOvernightPrompts))
+            .foregroundStyle(.secondary)
         LabeledContent("Prompts sent", value: overnight(day.sent, day.sentOvernight))
         if day.sent + day.failed > 0 {
             LabeledContent("Opened", value: "\(day.opened)")

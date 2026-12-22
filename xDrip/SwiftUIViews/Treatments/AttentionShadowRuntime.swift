@@ -1,14 +1,18 @@
 import Foundation
 import CoreData
 import Combine
-import AttentionReplayCore
+import AttentionPolicyV2Core
 import UIKit
 
 /// Persists only the research session. Never writes treatments, glucose or alert state.
 /// All methods are called on the main queue; provider Core Data reads use their owning queue.
 final class AttentionShadowRuntime: ObservableObject {
     static let shared = AttentionShadowRuntime(delivery: { AttentionNotificationDelivery.shared.consume($0) })
+    /// Journal identity. The event format is policy-independent and unchanged since C-v1,
+    /// so the existing on-device history keeps loading after the switch to C-v2.
     static let policyID = "C-v1-unseen-evaluation"
+    /// The rules that decide prompts. Frozen C-v1 is compared by replay (AttentionFrozenShadow).
+    static let promptPolicy = Policy.cV2
     @Published private(set) var latest: Evaluation?
     @Published private(set) var history: [Evaluation] = []
     @Published private(set) var status = "Waiting for local observations"
@@ -29,12 +33,12 @@ final class AttentionShadowRuntime: ObservableObject {
     private let delivery: ((AttentionDeliveryObservation) -> Void)?
 
     struct Facts {
-        var readings: [AttentionReplayCore.Reading]
+        var readings: [Reading]
         var contexts: [Context]?
     }
 
     struct StoredEvent: Codable {
-        var reading: AttentionReplayCore.Reading?
+        var reading: Reading?
         var context: Context?
         var tick: Double?
         var event: Event? {
@@ -65,7 +69,7 @@ final class AttentionShadowRuntime: ObservableObject {
         self.snapshot = snapshot
         self.delivery = delivery
         do {
-            engine = try Engine(policy: Policy.reassessmentCandidates[0])
+            engine = try Engine(policy: Self.promptPolicy)
         } catch {
             storageFailed = true
             status = "Research engine unavailable; no fresh decision claimed."
@@ -102,7 +106,7 @@ final class AttentionShadowRuntime: ObservableObject {
                 }
                 // Validate the entire payload before replaying any of it.
                 for entry in stored.events { accept(entry) }
-                status = "Restored local C-v1 research session"
+                status = "Restored local Attention session"
             }
             journalLoaded = true
             persistedEventCount = events.count
@@ -119,7 +123,7 @@ final class AttentionShadowRuntime: ObservableObject {
     }
 
     /// The retained journal in order, for the daily review. Replaying it through a fresh
-    /// frozen engine reproduces every past decision exactly.
+    /// C-v2 engine reproduces every decision exactly; through frozen C-v1, the comparison.
     var journalEvents: [Event] { events.compactMap(\.event) }
 
     func configure(coreDataManager: CoreDataManager) {
@@ -188,8 +192,8 @@ final class AttentionShadowRuntime: ObservableObject {
             updateIOB(now: now)
             persist()
             // Earlier backfill prompts must not escape as current notifications.
-            // Use the final evidence and the frozen policy's own concern/freshness bounds.
-            let policy = Policy.reassessmentCandidates[0]
+            // Use the final evidence and the prompt policy's own concern/freshness bounds.
+            let policy = Self.promptPolicy
             let concern = (latest?.glucose ?? 0) >= policy.high ||
                 ((latest?.glucose ?? 0) >= policy.risingFloor && (latest?.slopePerMinute ?? 0) >= policy.risePerMinute)
             let candidate = prompt?.glucose == latest?.glucose && concern ? prompt : nil
@@ -235,7 +239,7 @@ final class AttentionShadowRuntime: ObservableObject {
             let bytes = try JSONEncoder().encode(Payload(events: events))
             try writeJournal(bytes, file)
             persistedEventCount = events.count
-            status = "C-v1 observation journal · \(events.count) locally retained events"
+            status = "Attention journal · C-v2 prompts · \(events.count) locally retained events"
             return true
         } catch {
             // Lock can occur between the availability check and the atomic write.
@@ -268,12 +272,17 @@ final class AttentionShadowRuntime: ObservableObject {
     }
 
     /// Synthetic replay never enters the retained live research journal or treatment store.
-    static func syntheticSummary() -> [String] {
-        Scenarios.all.map { scenario in
-            do {
-                let r = try Replay.run(scenario.data, policy: Policy.reassessmentCandidates[0])
-                return "\(scenario.name): \(r.prompts.count) hypothetical prompts · \(r.silentResolutions) silent closures"
-            } catch { return "\(scenario.name): replay unavailable" }
+    static func syntheticSummary() -> [String] { AttentionFrozenShadow.syntheticSummary() }
+}
+
+extension AttentionFrozenShadow.Input {
+    /// Plain-value copy of a C-v2 event for the frozen C-v1 comparison.
+    init(_ event: Event) {
+        switch event {
+        case .reading(let r): self = .reading(observedAt: r.observedAt, receivedAt: r.receivedAt, glucose: r.glucose)
+        case .context(let c): self = .context(id: c.id, kind: c.kind.rawValue, occurredAt: c.occurredAt, recordedAt: c.recordedAt,
+                                               endedAt: c.endedAt, reminderAt: c.reminderAt, retracted: c.retracted)
+        case .tick(let t): self = .tick(t)
         }
     }
 }
@@ -294,7 +303,7 @@ private final class AttentionShadowFactsSource {
                 bg.predicate = NSPredicate(format: "timeStamp >= %@ AND timeStamp <= %@ AND calculatedValue > 0", now.addingTimeInterval(-2 * 3600) as NSDate, now as NSDate)
                 bg.sortDescriptors = [NSSortDescriptor(key: "timeStamp", ascending: true)]
                 let samples = try context.fetch(bg).map {
-                    AttentionReplayCore.Reading($0.timeStamp.timeIntervalSince1970, $0.calculatedValue, receivedAt: now.timeIntervalSince1970)
+                    Reading($0.timeStamp.timeIntervalSince1970, $0.calculatedValue, receivedAt: now.timeIntervalSince1970)
                 }
                 let request = TreatmentEntry.fetchRequest()
                 request.predicate = NSPredicate(format: "date >= %@ AND date <= %@", now.addingTimeInterval(-24 * 3600) as NSDate, now as NSDate)
