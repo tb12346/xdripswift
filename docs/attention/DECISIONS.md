@@ -3,6 +3,17 @@
 Newest first. Each entry says who decided, the decision, why, and what else was considered.
 Entries before 2027-01-01 were rebuilt from the research docs, the build README and chat history.
 
+### 2027-01-01 — 3-day trials with a day-1 check
+**Who:** user proposed, Claude agreed and added the day-1 check. **Decision:** trials default to 3 days, with
+a quick pull at about 24 h that checks only the plumbing (alive, covered, insulin arriving). 7 days only when a
+question needs it. **Why:** the first trial's crash and late insulin would have shown up on day 1 and cost one
+day, not six. **Considered:** keeping 7 days (finds problems late); 1-day trials (too few highs to judge prompts).
+
+### 2027-01-01 — R16 fix: follower readings trigger the treatment sync
+**Who:** Claude (bug fix). **Decision:** each new follower reading forces the Nightscout treatment sync, as
+sensor-mode readings already did upstream. **Why:** in follower mode the sync only ran while the app was open,
+so insulin logged elsewhere arrived hours late. This is a read from Nightscout; nothing new is written.
+
 ### 2027-01-01 — First C-v2 trial inconclusive; keep C-v2 and rerun after two fixes
 **Who:** Claude, from the trial review; the user confirms on reading it. **Decision:** C-v2 is unchanged.
 Fix the context-store deadlock (done) and the late arrival of insulin from Nightscout (R16), then rerun

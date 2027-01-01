@@ -14,10 +14,11 @@ decision (M5), made after real use.
 The first C-v2 trial was inconclusive ([results](trials/2026-12-c-v2.md)): the app crashed after a day, and
 insulin arrived hours late. The crash is fixed and the fix is on the phone (profile valid until 2027-01-08).
 
-1. **R16: find out why insulin from Nightscout only arrives when the app is opened**, and fix it so it arrives
-   in the background along with the glucose readings. Test it with fakes; no writes to Nightscout.
-2. **Second C-v2 trial** with the same rules (new file in `trials/`), starting once R16 is on the phone.
-3. Re-sign before 2027-01-08; the app warns two days ahead.
+1. **C-v2 rerun** ([plan](trials/2027-01-c-v2-rerun.md)), a 3-day trial. It starts when the R16 fix is installed
+   and opened on the phone.
+2. **Day-1 check** about 24 h later: plug in, pull, and check the app is alive, covered the day, and insulin
+   arrives within 15 min.
+3. **Day-3 review** with the usefulness questions, then decide. Re-sign before 2027-01-08.
 
 ## Milestones
 

@@ -33,6 +33,15 @@ Small fixes (typos, tooling, tests) skip 1, 2, 5 and 6.
 
 ## 3. Trials
 
+**Length and checkpoints.** The default is a **3-day trial with a day-1 check**. The first trial lost five of its
+six days to a crash that a next-day look would have caught.
+
+- **Day 1 (about 24 h after install):** plug in and pull (`review/review-phone.sh`, a few minutes). This checks
+  plumbing only: the app is alive (no Attention Trial crash logs), the engine covered the day, and insulin reached
+  the journal promptly. If any of these fails, stop, fix and restart the clock. Don't judge prompts yet.
+- **Day 3:** full review against the trial's rules, plus the user's usefulness answers.
+- Extend to 7 days (one signing period) only when a question needs more nights, such as overnight burden.
+
 Each trial has a file in `trials/` written **before** the data is looked at:
 
 - the hypothesis, in one sentence;
@@ -60,6 +69,8 @@ and the decision.
       no new Nightscout writes, no health data or identifiers in the diff
 - [ ] Install **over** the existing app (never delete), then copy the journal and confirm the history
       is kept and new events arrive
+- [ ] After opening, logging and syncing on the phone: no new Attention Trial crash logs
+      (`xcrun devicectl device copy from --domain-type systemCrashLogs`)
 - [ ] README evidence entry; ROADMAP status; DECISIONS if something was decided
 - [ ] Commit locally. Push only after the user says "Push it"
 

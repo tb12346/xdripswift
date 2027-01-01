@@ -25,5 +25,13 @@ xcrun swiftc -O -o "$bin" "$repo"/Packages/AttentionReplay/Sources/AttentionRepl
 rm -rf "$src"
 "$bin" "$out" "$out/readings.csv" "$out/insulin.csv" > "$out/replay.txt"
 rm -f "$bin"
-plutil -extract attentionPromptLog.v1 raw -o - "$out/Library/Preferences/$bundle.plist" 2>/dev/null | base64 -d > "$out/prompt-log.json" 2>/dev/null || true
+# The key contains a dot, which plutil reads as a key path, so decode it with plistlib.
+python3 -I -c 'import json,plistlib,sys; p=plistlib.load(open(sys.argv[1],"rb")); d=p.get("attentionPromptLog.v1"); open(sys.argv[2],"w").write(json.dumps(json.loads(d),indent=1) if d else "[]")' \
+    "$out/Library/Preferences/$bundle.plist" "$out/prompt-log.json" 2>/dev/null || true
+# Crash logs for this app only (for the day-1 "app alive" check).
+crash_all=$(mktemp -d); mkdir -p "$out/crashes"
+xcrun devicectl device copy from --device "$ATTENTION_TRIAL_DEVICE" --domain-type systemCrashLogs \
+    --source / --destination "$crash_all" >/dev/null 2>&1 || true
+grep -l "\"bundleID\":\"$bundle\"" "$crash_all"/*.ips 2>/dev/null | while read -r f; do cp "$f" "$out/crashes/"; done
+rm -rf "$crash_all"
 echo "Pulled and replayed into $out (replay.txt, prompt-log.json). Keep it out of Git."

@@ -3652,7 +3652,13 @@ extension RootApplicationCoordinator: @preconcurrency FollowerDelegate {
                 // and it avoids RootView having to predict whether a previous
                 // post processing pass already covered the newest reading.
                 nightscoutSyncManager?.uploadLatestBgReadings(lastConnectionStatusChangeTimeStamp: lastConnectionStatusChangeTimeStamp())
-                
+
+                // Treatments logged elsewhere reach this app only through the treatment sync, which
+                // otherwise aborts while backgrounded. Match the CGM path (processNewGlucoseData), which
+                // forces it on every new reading, so follower-mode insulin arrives with the readings
+                // rather than only when the app is opened (Attention trial R16, 2027-01-01).
+                nightscoutSyncManager?.syncAllWithNightscout()
+
                 // check alerts, create notification, set app badge
                 checkAlertsCreateNotificationAndSetAppBadge()
                 

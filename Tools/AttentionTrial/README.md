@@ -442,3 +442,20 @@ Checks: trial suite 163 tests, 161 passed, 2 skipped, 0 failed; frozen engine ve
 package tests pass; phone-only bundle check passes. The free device build was installed over the
 existing app (new profile expires 2027-01-08). Trial results and the next steps are in
 `docs/attention/trials/2026-12-c-v2.md` and the roadmap.
+
+## Follower treatment sync (R16) and day-1 check — 2027-01-01
+
+In follower mode, insulin logged in another app reached the trial only when the trial was opened.
+`syncWithNightscout` aborts while backgrounded unless forced. The CGM reading path forces it on
+every new reading (`syncAllWithNightscout`), but the follower path (`followerInfoReceived`) only
+uploaded readings. Follower readings now force the same sync, so treatments download with them. This
+reads from Nightscout; the existing upload steps are unchanged. There is no unit-test seam for
+`followerInfoReceived`; the day-1 check measures the real arrival delay on the phone.
+
+`review/review-phone.sh` now also copies this app's crash logs into `crashes/` and decodes the prompt log
+with plistlib (the dotted key broke `plutil`). `review/day1-check.py <pull> <install time>` prints
+PASS/WATCH/FAIL for app alive, coverage and insulin arrival. Run against the first trial's pull, it fails
+all three, as it should.
+
+Checks: trial suite 163 tests, 161 passed, 2 skipped; frozen engine verified; C-v2 package tests and
+11 packaging checks pass; phone-only bundle check passes; installed over the existing app.
