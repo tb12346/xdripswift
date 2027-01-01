@@ -1,5 +1,9 @@
 # V7 Attention Trial build
 
+> Product docs: [PRD](../../docs/attention/PRD.md) · [Roadmap](../../docs/attention/ROADMAP.md) ·
+> [Decisions](../../docs/attention/DECISIONS.md) · [Process](../../docs/attention/PROCESS.md).
+> This file is the build guide and the dated evidence log for each build.
+
 Build tooling for a separate personal companion with **Attention prompts off by
 default**, not a Zukka replacement. This checkout retains the V7 logging/UI work. Ordinary builds keep
 their existing identity; these commands explicitly select the trial configuration.
@@ -137,8 +141,8 @@ blocked visual banner/Open validation; do not mark this device interaction verif
 until that check passes. Live opt-in remains off. Scheduling success means submitted
 to iOS, not confirmed display; cancellation needs the app to be running. An attempted
 decision is not retried automatically, even on a scheduling error, to avoid replay
-duplicates; a later new decision can try again. See the research checkout's
-`docs/product/11-delivery-roadmap.md` for the current handoff and remaining gates.
+duplicates; a later new decision can try again. Current plan and gates:
+[docs/attention/ROADMAP.md](../../docs/attention/ROADMAP.md).
 
 ## Reminders (roadmap M2) — 2026-12-19
 
