@@ -70,24 +70,32 @@ final class AttentionContextStore {
         return payload.events
     }
 
+    /// Observers of `.attentionContextDidChange` run synchronously and commonly call `events()`,
+    /// so the notification is posted only after the (non-recursive) lock is released. Posting
+    /// while holding it deadlocked the main thread and iOS killed the app (trial, 2026-12-23/26).
     @discardableResult
     func update(_ change: (inout [AttentionContextEvent]) -> Void) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        var storedEvents: [AttentionContextEvent]
-        if let data = UserDefaults.standard.data(forKey: key) {
-            guard let payload = try? decoder.decode(Payload.self, from: data), payload.schemaVersion == 2 else {
-                return false
+        let saved: Bool = {
+            lock.lock()
+            defer { lock.unlock() }
+            var storedEvents: [AttentionContextEvent]
+            if let data = UserDefaults.standard.data(forKey: key) {
+                guard let payload = try? decoder.decode(Payload.self, from: data), payload.schemaVersion == 2 else {
+                    return false
+                }
+                storedEvents = payload.events
+            } else {
+                storedEvents = []
             }
-            storedEvents = payload.events
-        } else {
-            storedEvents = []
+            change(&storedEvents)
+            guard let data = try? encoder.encode(Payload(schemaVersion: 2, events: storedEvents)) else { return false }
+            UserDefaults.standard.set(data, forKey: key)
+            return true
+        }()
+        if saved {
+            NotificationCenter.default.post(name: .attentionContextDidChange, object: nil)
         }
-        change(&storedEvents)
-        guard let data = try? encoder.encode(Payload(schemaVersion: 2, events: storedEvents)) else { return false }
-        UserDefaults.standard.set(data, forKey: key)
-        NotificationCenter.default.post(name: .attentionContextDidChange, object: nil)
-        return true
+        return saved
     }
 }
 

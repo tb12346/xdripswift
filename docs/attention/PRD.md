@@ -69,6 +69,8 @@ phone), **open**.
 | R13 | Reliable background running over days | **open**: the trial's main question |
 | R14 | Quick reactions: "No insulin needed", "Waiting for recovery" | open (in the original spec, not built) |
 | R15 | Exercise changes how urgent a high is | open (logged, not yet used by the policy) |
+| R16 | Insulin logged elsewhere reaches the app within minutes, including in the background | **open**: arrived hours late in the first trial, only when the app was opened |
+| R17 | The app does not crash or hang when context is logged or synced | done (deadlock fix 2027-01-01, regression test) |
 
 ## 6. Safety requirements (never traded off)
 

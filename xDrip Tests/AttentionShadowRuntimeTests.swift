@@ -23,6 +23,36 @@ final class AttentionShadowRuntimeTests: XCTestCase {
         wait(for: [delivered], timeout: 2)
     }
 
+    /// Regression for the trial crashes on 2026-12-23 and 2026-12-26: a change observer that reads the
+    /// context store synchronously (as the Exercise banner and Nightscout sync do) deadlocked because
+    /// `update` posted while holding its lock. Runs off the main thread so a deadlock times out, not hangs.
+    func testContextChangeObserverCanReadStoreWithoutDeadlock() {
+        let key = "attentionContextEvents.v2"
+        let original = UserDefaults.standard.data(forKey: key)
+        defer {
+            if let original { UserDefaults.standard.set(original, forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        UserDefaults.standard.removeObject(forKey: key)
+        let store = AttentionContextStore.shared
+        var readInsideObserver: [AttentionContextEvent]?
+        let token = NotificationCenter.default.addObserver(forName: .attentionContextDidChange, object: nil, queue: nil) { _ in
+            readInsideObserver = store.events()
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+        // Wait with an expectation (the main run loop keeps turning for app observers that hop to it);
+        // a same-thread relock on the background queue never finishes and the wait times out.
+        let finished = expectation(description: "update returned with a reading observer")
+        var saved = false
+        DispatchQueue.global().async {
+            saved = store.update { _ in }
+            finished.fulfill()
+        }
+        wait(for: [finished], timeout: 5)
+        XCTAssertTrue(saved)
+        XCTAssertEqual(readInsideObserver?.count, 0)
+    }
+
     #if ATTENTION_TRIAL
     #if ATTENTION_TRIAL_FREE
     func testFreeTrialDisablesNFCWithoutClaimingPhoneHardwareIsMissing() {

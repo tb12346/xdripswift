@@ -3,6 +3,14 @@
 Newest first. Each entry says who decided, the decision, why, and what else was considered.
 Entries before 2027-01-01 were rebuilt from the research docs, the build README and chat history.
 
+### 2027-01-01 — First C-v2 trial inconclusive; keep C-v2 and rerun after two fixes
+**Who:** Claude, from the trial review; the user confirms on reading it. **Decision:** C-v2 is unchanged.
+Fix the context-store deadlock (done) and the late arrival of insulin from Nightscout (R16), then rerun
+the trial with the same rules. **Why:** the app ran for about a day, and insulin reached it hours late, so the
+policy's main feature (holding off after insulin) never saw the inputs it was built for. A replay with insulin
+arriving on time shows fewer prompts than C-v1. **Considered:** retuning as C-v3 now (rejected: nothing in
+the data points at the policy itself).
+
 ### 2027-01-01 — Adopt a lightweight delivery process; one home for the docs
 **Who:** user asked, Claude proposed. **Decision:** PRD, roadmap, decision log and trial plans live in
 `docs/attention/` on the app branch, next to the code. The research branch's `docs/product/` is kept as history.

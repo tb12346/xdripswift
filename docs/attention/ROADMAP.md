@@ -11,11 +11,13 @@ decision (M5), made after real use.
 
 ## Next step
 
-1. **Re-sign the phone.** The free profile expired on 2026-12-28 21:43 UTC, so the app will not open and
-   is not recording. Plug the phone in, unlock it, and install over the top (never delete). The journal is kept.
-2. **Pull the data** with `review/review-phone.sh` and check the C-v2 trial against
-   [trials/2026-12-c-v2.md](trials/2026-12-c-v2.md). The user answers the usefulness questions.
-3. **Decide** keep, change (as C-v3) or drop, and record it in DECISIONS.
+The first C-v2 trial was inconclusive ([results](trials/2026-12-c-v2.md)): the app crashed after a day, and
+insulin arrived hours late. The crash is fixed and the fix is on the phone (profile valid until 2027-01-08).
+
+1. **R16: find out why insulin from Nightscout only arrives when the app is opened**, and fix it so it arrives
+   in the background along with the glucose readings. Test it with fakes; no writes to Nightscout.
+2. **Second C-v2 trial** with the same rules (new file in `trials/`), starting once R16 is on the phone.
+3. Re-sign before 2027-01-08; the app warns two days ahead.
 
 ## Milestones
 
@@ -27,7 +29,7 @@ Status facts are kept separate: implemented, tested, on phone, verified on phone
 | M1 | Attention notifications + Open to the quick logger | verified with the setup test | Confirm a real engine prompt displayed, from the prompt log |
 | M2 | Remind in 10 min | on phone | Confirm a live reminder fired while locked |
 | M3 | Reliable logging sync | implemented, tested with mocks | Real round trip descoped: the trial is a read-only follower (DECISIONS 2026-12-21) |
-| M4 | Reliable daily companion + usefulness review | in progress | Prompt log, daily review, renewal warning and C-v2 are on the phone. Still to do: multi-day background reliability, reboot, battery, the C-v2 trial review |
+| M4 | Reliable daily companion + usefulness review | in progress | Prompt log, daily review, renewal warning and C-v2 are on the phone; deadlock fixed. Still to do: R16 insulin arrival, multi-day background reliability, reboot, battery, a conclusive C-v2 trial |
 | M5 | Everyday use / possible Zukka replacement | todo | M1–M4 evidence reviewed; alarm ownership decided; Attention merged into xDrip alerts with a safety review; signing plan (paid account?) |
 
 ## Later, not committed
@@ -37,6 +39,7 @@ Lock Screen and Live Activity actions, Watch, paid membership. Priority follows 
 
 ## Change history
 
+- 2027-01-01: first C-v2 trial reviewed (inconclusive); context-store deadlock fixed and installed; R16 found.
 - 2027-01-01: moved the roadmap to the app branch; statuses brought up to date; process adopted.
 - 2026-12-22: C-v2 on the phone (commit abe090ca). M4 part one (c5e6be63).
 - 2026-12-21: M3 implemented; trial app alarms off; follower-only decision.

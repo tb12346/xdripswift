@@ -424,3 +424,21 @@ Tools:
 - `review/fetch-nightscout-history.py`: read-only. You type the address and token yourself, and the token is
   hidden and never saved. It saves glucose and rapid-insulin *times* only to a new owner-only folder outside
   Git.
+
+## Context-store deadlock fix and first trial review — 2027-01-01
+
+The first C-v2 trial ended after about a day. `AttentionContextStore.update` posted
+`.attentionContextDidChange` while holding its non-recursive `NSLock`. Observers run
+synchronously and read the store (the Exercise banner, and the Nightscout context sync), so
+the main thread waited on itself and iOS killed the app: first when Ate was logged from the
+quick logger, then on every launch through the pending context sync. The notification is now
+posted after the lock is released. `testContextChangeObserverCanReadStoreWithoutDeadlock`
+covers it: with the old code it hangs; with the fix it passes.
+
+`review/review-phone.sh` now compiles the replay as `main.swift`; it had stopped before the
+replay step.
+
+Checks: trial suite 163 tests, 161 passed, 2 skipped, 0 failed; frozen engine verified; C-v2
+package tests pass; phone-only bundle check passes. The free device build was installed over the
+existing app (new profile expires 2027-01-08). Trial results and the next steps are in
+`docs/attention/trials/2026-12-c-v2.md` and the roadmap.

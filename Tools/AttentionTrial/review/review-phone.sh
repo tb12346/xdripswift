@@ -19,7 +19,10 @@ sqlite3 -csv "$db" "select ZTIMESTAMP+978307200, ZCALCULATEDVALUE from ZBGREADIN
 sqlite3 -csv "$db" "select Z_PK, ZDATE+978307200, ZTREATMENTDELETED from ZTREATMENTENTRY where ZTREATMENTTYPE=0 and ZVALUE>0" > "$out/insulin.csv"
 /bin/sh "$repo/Tools/AttentionTrial/verify-frozen-engine.sh" >/dev/null
 bin="$out/.replay"
-xcrun swiftc -O -o "$bin" "$repo"/Packages/AttentionReplay/Sources/AttentionReplayCore/*.swift "$repo/Tools/AttentionTrial/review/replay-pull.swift" 2>/dev/null
+# Top-level code must be in a file named main.swift when compiling several files.
+src=$(mktemp -d); cp "$repo/Tools/AttentionTrial/review/replay-pull.swift" "$src/main.swift"
+xcrun swiftc -O -o "$bin" "$repo"/Packages/AttentionReplay/Sources/AttentionReplayCore/*.swift "$src/main.swift"
+rm -rf "$src"
 "$bin" "$out" "$out/readings.csv" "$out/insulin.csv" > "$out/replay.txt"
 rm -f "$bin"
 plutil -extract attentionPromptLog.v1 raw -o - "$out/Library/Preferences/$bundle.plist" 2>/dev/null | base64 -d > "$out/prompt-log.json" 2>/dev/null || true
